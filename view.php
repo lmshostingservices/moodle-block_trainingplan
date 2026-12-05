@@ -41,6 +41,7 @@ $PAGE->set_pagelayout('standard');
 
 // 3. Initialize the block AFTER the page state is ready
 $mytrainingplan = new block_trainingplan();
+$mytrainingplan->page = $PAGE;
 $mytrainingplan->init();
 
 // 4. Start Output

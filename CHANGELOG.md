@@ -5,6 +5,7 @@ All notable changes to block_trainingplan.
 ## 1.5.13 - 2026-12-05
 
 - First release on the LMS Labs store. Supported on Moodle 4.5 to 5.3.
+- The block no longer uses the global page object, as Moodle requires for blocks. The full-page Training Plan view (view.php) passes its page to the block, so it keeps working.
 - Moodle's code checker and PHPDoc checker now pass with no errors or warnings: comments, docblocks and variable names tidied, long lines wrapped. No change to what teachers or students see.
 - Added Moodle Plugin CI on GitHub, run on Moodle 4.5, 5.2 and 5.3 with PostgreSQL and MariaDB.
 - Tested on Moodle 4.5, 5.2 and 5.3. Nothing to do after upgrading.

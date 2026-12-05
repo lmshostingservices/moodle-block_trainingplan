@@ -1,26 +1,39 @@
-define(['jquery'], function ($) {
+define(['jquery'], function($) {
     const admin = {};
-    // helper for timestamped logs
-    function log(...args) {
-        const now = new Date().toISOString().split('T')[1];
-        // debug logging removed for production
+    /**
+     * Debug logging hook, a no-op in production builds.
+     */
+    function log() {
+        // Debug logging removed for production.
     }
 
+    /**
+     *
+     * @param {String} msg
+     */
     function stamp(msg) {
         $('#tp-status').text(msg).show();
         setTimeout(() => $('#tp-status').fadeOut(500), 2000);
         log(msg);
     }
 
+    /**
+     *
+     * @param {String} str
+     */
     function escapeHtml(str) {
     return String(str)
-        //.replaceAll('&', '&amp;')
+        // .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
         .replaceAll('>', '&gt;')
         .replaceAll('"', '&quot;')
         .replaceAll("'", '&#039;');
     }
 
+    /**
+     *
+     * @param {Object} course
+     */
     function renderMarksheet(course) {
         if (course.marksheetstatus === 'approved' && course.marksheeturl) {
             return `<a href="${escapeHtml(course.marksheeturl)}" target="_blank" rel="noopener">Approved</a>`;
@@ -29,12 +42,19 @@ define(['jquery'], function ($) {
         return '<span class="badge bg-warning text-dark">pending</span>';
     }
 
+    /**
+     *
+     */
     function updateReminderButton() {
         const count = $('#tp-table tbody .tp-select-row:checked').length;
         $('#tp-send-reminder-btn').prop('disabled', count === 0);
         $('#tp-reminder-count').text(count);
     }
 
+    /**
+     *
+     * @param {Array} rows
+     */
     function renderRows(rows) {
         const $tb = $('#tp-table tbody');
         $tb.empty();
@@ -116,12 +136,20 @@ define(['jquery'], function ($) {
     }
 
 
+    /**
+     *
+     * @param {String} ajaxBase
+     * @param {String} sesskey
+     * @param {Number} cohortid
+     * @param {Number} page
+     * @param {String} search
+     */
     function fetchRows(ajaxBase, sesskey, cohortid, page = 1, search = '') {
-        log('fetchRows start', { ajaxBase, sesskey, cohortid, page, search });
+        log('fetchRows start', {ajaxBase, sesskey, cohortid, page, search});
         return $.ajax({
             url: ajaxBase,
             method: 'GET',
-            data: { action: 'list_rows', sesskey, cohortid, page, search },
+            data: {action: 'list_rows', sesskey, cohortid, page, search},
             dataType: 'json'
         }).done(data => {
             log('fetchRows success', data);
@@ -139,6 +167,12 @@ define(['jquery'], function ($) {
     }
 
 
+    /**
+     *
+     * @param {Number} current
+     * @param {Number} total
+     * @param {Number} cohortid
+     */
     function updatePagination(current, total, cohortid) {
         $('#tp-page').text(current);
         $('#tp-pages').text(total);
@@ -150,10 +184,10 @@ define(['jquery'], function ($) {
         $('#tp-pagination').data('cohortid', cohortid);
     }
 
-    admin.init = function (ajaxBase, sesskey) {
+    admin.init = function(ajaxBase, sesskey) {
         const $cohort = $('#tp-cohort');
 
-        log('init: starting', { ajaxBase, sesskey });
+        log('init: starting', {ajaxBase, sesskey});
 
         // Prevent any button submitting forms / reloading.
         $('button').attr('type', 'button');
@@ -162,7 +196,7 @@ define(['jquery'], function ($) {
         fetchRows(ajaxBase, sesskey, 0);
 
         // Dropdown change
-        $cohort.on('change', function (e) {
+        $cohort.on('change', function(e) {
             e.preventDefault();
             const cid = $(this).val();
             log('Dropdown changed', cid);
@@ -170,15 +204,16 @@ define(['jquery'], function ($) {
         });
 
         // Refresh
-        $('#tp-refresh').on('click', function (e) {
+        $('#tp-refresh').on('click', function(e) {
             e.preventDefault();
             const cid = $cohort.val();
             log('Refresh clicked', cid);
+            // eslint-disable-next-line promise/catch-or-return
             fetchRows(ajaxBase, sesskey, cid).then(() => stamp('Refreshed'));
         });
 
         // Export
-        $('#tp-export').on('click', function (e) {
+        $('#tp-export').on('click', function(e) {
             e.preventDefault();
             const cid = $cohort.val();
             log('Export clicked', cid);
@@ -186,14 +221,14 @@ define(['jquery'], function ($) {
         });
 
         // Select all checkbox
-        $(document).on('change', '#tp-select-all', function () {
+        $(document).on('change', '#tp-select-all', function() {
             const checked = $(this).prop('checked');
             $('#tp-table tbody .tp-select-row').prop('checked', checked);
             updateReminderButton();
         });
 
         // Individual row checkbox
-        $('#tp-table').on('change', '.tp-select-row', function () {
+        $('#tp-table').on('change', '.tp-select-row', function() {
             const total = $('#tp-table tbody .tp-select-row').length;
             const checked = $('#tp-table tbody .tp-select-row:checked').length;
             $('#tp-select-all').prop('checked', total > 0 && total === checked);
@@ -201,39 +236,46 @@ define(['jquery'], function ($) {
         });
 
         // Open reminder modal
-        $('#tp-send-reminder-btn').on('click', function (e) {
+        $('#tp-send-reminder-btn').on('click', function(e) {
             e.preventDefault();
             const count = $('#tp-table tbody .tp-select-row:checked').length;
-            if (count === 0) { return; }
+            if (count === 0) {
+ return;
+}
             $('#tp-reminder-count').text(count);
             $('#tp-reminder-message').val('');
             $('#tp-reminder-modal').show();
         });
 
         // Close reminder modal
-        $('#tp-reminder-cancel').on('click', function (e) {
+        $('#tp-reminder-cancel').on('click', function(e) {
             e.preventDefault();
             $('#tp-reminder-modal').hide();
         });
 
         // Close modal on backdrop click
-        $('#tp-reminder-modal').on('click', function (e) {
-            if (e.target === this) { $(this).hide(); }
+        $('#tp-reminder-modal').on('click', function(e) {
+            if (e.target === this) {
+ $(this).hide();
+}
         });
 
         // Send reminders
-        $('#tp-reminder-send').on('click', function (e) {
+        $('#tp-reminder-send').on('click', function(e) {
             e.preventDefault();
             const message = $('#tp-reminder-message').val().trim();
             if (!message) {
+                // eslint-disable-next-line no-alert
                 alert('Please enter a message.');
                 return;
             }
-            const userids = $('#tp-table tbody .tp-select-row:checked').map(function () {
+            const userids = $('#tp-table tbody .tp-select-row:checked').map(function() {
                 return $(this).val();
             }).get();
 
-            if (!userids.length) { return; }
+            if (!userids.length) {
+ return;
+}
 
             $('#tp-reminder-send').prop('disabled', true).text('Sending...');
 
@@ -269,14 +311,14 @@ define(['jquery'], function ($) {
         });
 
         // Save first-unit start date
-        $('#tp-table').on('click', '.tp-save', function (e) {
+        $('#tp-table').on('click', '.tp-save', function(e) {
             e.preventDefault();
             const $row = $(this).closest('tr');
             const userid = $row.data('userid');
             const cohortid = $row.data('cohortid');
             const input = $row.find('.tp-start').val();
             const timestamp = Math.floor(new Date(input).getTime() / 1000);
-            log('Save clicked', { userid, cohortid, input, timestamp });
+            log('Save clicked', {userid, cohortid, input, timestamp});
 
             if (!timestamp) {
                 stamp('Invalid date');
@@ -309,7 +351,7 @@ define(['jquery'], function ($) {
         });
 
         // When admin changes the course dropdown
-        $('#tp-table').on('click', '.tp-course-item', function (e) {
+        $('#tp-table').on('click', '.tp-course-item', function(e) {
             e.preventDefault();
 
             const $item = $(this);
@@ -334,7 +376,7 @@ define(['jquery'], function ($) {
         const $search = $('#tp-search');
         let searchTimer = null;
 
-        $search.on('input', function () {
+        $search.on('input', function() {
             const search = $(this).val();
             const cohortid = $('#tp-cohort').val();
 
@@ -342,7 +384,7 @@ define(['jquery'], function ($) {
             searchTimer = setTimeout(() => {
                 log('Search triggered', search);
                 fetchRows(ajaxBase, sesskey, cohortid, 1, search);
-            }, 400); // debounce: wait 400ms after typing stops
+            }, 400); // Debounce: wait 400ms after typing stops
         });
 
 
@@ -363,13 +405,11 @@ define(['jquery'], function ($) {
             fetchRows(ajaxBase, sesskey, cohortid, page, search);
         });
 
-        $('#tp-table').on('click', '.tp-edit', function (e) {
+        $('#tp-table').on('click', '.tp-edit', function(e) {
             e.preventDefault();
             const userid = $(this).closest('tr').data('userid');
             window.location = M.cfg.wwwroot + '/blocks/trainingplan/edit.php?userid=' + userid;
         });
-
-
 
 
     };

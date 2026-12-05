@@ -1,11 +1,16 @@
 define(['jquery', 'jqueryui'], function($) {
     const edit = {};
-
-    function log(...args) {
-        const now = new Date().toISOString().split('T')[1];
-        // debug logging removed for production
+    /**
+     * Debug logging hook, a no-op in production builds.
+     */
+    function log() {
+        // Debug logging removed for production.
     }
 
+    /**
+     *
+     * @param {Object} row
+     */
     function syncDateInputs(row) {
         const outcome = row.find('.tp-outcome').val();
         const isNotApplicable = outcome === 'NA';
@@ -21,14 +26,18 @@ define(['jquery', 'jqueryui'], function($) {
         $end.prop('disabled', isNotApplicable);
     }
 
-    /** ----------------------------
+    /**
+     * ----------------------------
      * Fetch the plan for a specific cohort
-     * ---------------------------- */
+     * ----------------------------
+     * @param {Number} userid
+     * @param {Number} cohortid
+     */
     function fetchCohortCourses(userid, cohortid) {
-        log('➡️ fetchCohortCourses called', { userid, cohortid });
+        log('➡️ fetchCohortCourses called', {userid, cohortid});
 
         if (!cohortid || !userid) {
-            log('❌ Missing userid or cohortid', { userid, cohortid });
+            log('❌ Missing userid or cohortid', {userid, cohortid});
             $('#tp-edit-table tbody').html('<tr><td colspan="7" class="text-muted">No cohort selected.</td></tr>');
             return;
         }
@@ -46,7 +55,9 @@ define(['jquery', 'jqueryui'], function($) {
             log('✅ AJAX success', data);
 
             try {
-                if (typeof data === 'string') data = JSON.parse(data);
+                if (typeof data === 'string') {
+ data = JSON.parse(data);
+}
             } catch (e) {
                 log('❌ JSON parse failed', e);
                 $('#tp-edit-table tbody').html('<tr><td colspan="7" class="text-danger">Invalid JSON from server.</td></tr>');
@@ -54,12 +65,14 @@ define(['jquery', 'jqueryui'], function($) {
             }
 
             if (!data || data.status !== 'ok') {
-                $('#tp-edit-table tbody').html('<tr><td colspan="7" class="text-danger">Server returned invalid response.</td></tr>');
+                $('#tp-edit-table tbody').html(
+                    '<tr><td colspan="7" class="text-danger">Server returned invalid response.</td></tr>');
                 return;
             }
 
             if (!data.rows || !data.rows.length) {
-                $('#tp-edit-table tbody').html('<tr><td colspan="7" class="text-muted">No courses found for this cohort.</td></tr>');
+                $('#tp-edit-table tbody').html(
+                    '<tr><td colspan="7" class="text-muted">No courses found for this cohort.</td></tr>');
                 log('⚠️ No rows found', data);
                 return;
             }
@@ -67,17 +80,23 @@ define(['jquery', 'jqueryui'], function($) {
             renderTable(data.rows);
         })
         .fail((xhr, status, err) => {
-            log('❌ AJAX fail', { status, err, response: xhr.responseText });
+            log('❌ AJAX fail', {status, err, response: xhr.responseText});
             $('#tp-edit-table tbody').html('<tr><td colspan="7" class="text-danger">AJAX error — check console.</td></tr>');
         });
     }
-        
+
+        /**
+         *
+         */
         function markOrderChanged() {
             $('#tp-save-order').removeClass('d-none');
         }
-    /** ----------------------------
+    /**
+     * ----------------------------
      * Render table with drag-drop + arrows
-     * ---------------------------- */
+     * ----------------------------
+     * @param {Array} rows
+     */
     function renderTable(rows) {
         log('🧱 renderTable called with', rows.length, 'rows');
 
@@ -100,11 +119,11 @@ define(['jquery', 'jqueryui'], function($) {
                     <td>
                         <select class="form-select form-select-sm tp-outcome">
                             <option value="NYS" ${r.outcome === 'NYS' ? 'selected' : ''}>NYS</option>
-                            <option value="IP"  ${r.outcome === 'IP'  ? 'selected' : ''}>IP</option>
-                            <option value="C"   ${r.outcome === 'C'   ? 'selected' : ''}>C</option>
-                            <option value="CT"  ${r.outcome === 'CT'  ? 'selected' : ''}>CT</option>
+                            <option value="IP"  ${r.outcome === 'IP' ? 'selected' : ''}>IP</option>
+                            <option value="C"   ${r.outcome === 'C' ? 'selected' : ''}>C</option>
+                            <option value="CT"  ${r.outcome === 'CT' ? 'selected' : ''}>CT</option>
                             <option value="RPL" ${r.outcome === 'RPL' ? 'selected' : ''}>RPL</option>
-                            <option value="NA"  ${r.outcome === 'NA'  ? 'selected' : ''}>N/A</option>
+                            <option value="NA"  ${r.outcome === 'NA' ? 'selected' : ''}>N/A</option>
                         </select>
                         <div class="form-check mt-1">
                             <input type="checkbox" class="form-check-input tp-override" 
@@ -150,7 +169,9 @@ define(['jquery', 'jqueryui'], function($) {
                     // After reordering, reapply the *original* date slots to new positions
                     $('#tp-edit-table tbody tr').each(function(i) {
                         const slot = slots[i];
-                        if (!slot) return;
+                        if (!slot) {
+ return;
+}
                         $(this).find('.tp-start').val(slot.start).text(slot.start);
                         $(this).find('.tp-end').val(slot.end).text(slot.end);
                     });
@@ -165,9 +186,15 @@ define(['jquery', 'jqueryui'], function($) {
     }
 
 
-    /** ----------------------------
+    /**
+     * ----------------------------
      * Save a single row (dates/outcome)
-     * ---------------------------- */
+     * ----------------------------
+     * @param {Number} userid
+     * @param {Number} cohortid
+     * @param {Object} row
+     * @param {Function} onSuccess
+     */
     function saveRow(userid, cohortid, row, onSuccess) {
         const data = {
             action: 'save_user_plan',
@@ -190,6 +217,7 @@ define(['jquery', 'jqueryui'], function($) {
                     response = typeof res === 'string' ? JSON.parse(res) : res;
                 } catch (e) {
                     log('❌ Invalid JSON response', res);
+                    // eslint-disable-next-line no-alert
                     alert('An unexpected error occurred while saving.');
                     return;
                 }
@@ -201,19 +229,25 @@ define(['jquery', 'jqueryui'], function($) {
                     }
                 } else if (response.status === 'error') {
                     log('⚠️ Save validation error', response);
+                    // eslint-disable-next-line no-alert
                     alert(response.message || 'Invalid data. Please check your inputs.');
                 }
             })
             .fail(err => {
                 log('❌ Save failed', err);
+                // eslint-disable-next-line no-alert
                 alert('Failed to save training plan. Please try again.');
            });
 
     }
 
-    /** ----------------------------
+    /**
+     * ----------------------------
      * Save the new order for all rows
-     * ---------------------------- */
+     * ----------------------------
+     * @param {Number} userid
+     * @param {Number} cohortid
+     */
     function saveOrder(userid, cohortid) {
         const order = [];
         $('#tp-edit-table tbody tr').each(function(i) {
@@ -239,12 +273,16 @@ define(['jquery', 'jqueryui'], function($) {
         .fail(err => log('❌ Order save failed', err));
     }
 
-    /** ----------------------------
+    /**
+     * ----------------------------
      * Init page
-     * ---------------------------- */
+     * ----------------------------
+     * @param {String} sesskey
+     * @param {Number} userid
+     */
     edit.init = function(sesskey, userid) {
         const $cohort = $('#tp-cohort');
-        log('🚀 init called', { sesskey, userid });
+        log('🚀 init called', {sesskey, userid});
 
         if (!$cohort.length) {
             log('❌ Missing #tp-cohort element in DOM');
@@ -262,7 +300,7 @@ define(['jquery', 'jqueryui'], function($) {
         }
 
         // When admin changes cohort
-        $cohort.on('change', function () {
+        $cohort.on('change', function() {
             const cid = $(this).val();
             log('🔁 Cohort changed', cid);
 
@@ -279,7 +317,7 @@ define(['jquery', 'jqueryui'], function($) {
         $('#tp-edit-table').on('click', '.tp-save', function() {
             const $row = $(this).closest('tr');
             const cohortid = $cohort.val();
-            log('💾 Save clicked', { userid, cohortid });
+            log('💾 Save clicked', {userid, cohortid});
             saveRow(userid, cohortid, $row, function() {
                 // BUG FIX: Refresh the whole table after any save so that
                 // cascaded date changes made by the server are immediately
@@ -317,7 +355,7 @@ define(['jquery', 'jqueryui'], function($) {
         // Save order button
         $('#tp-save-order').on('click', function() {
             const cohortid = $cohort.val();
-            log('💾 Save Order clicked', { userid, cohortid });
+            log('💾 Save Order clicked', {userid, cohortid});
             saveOrder(userid, cohortid);
         });
     };

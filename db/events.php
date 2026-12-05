@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,16 +14,24 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 defined('MOODLE_INTERNAL') || die();
 
 $observers = [
     [
         'eventname' => '\core\event\cohort_member_added',
-        'callback' => '\block_trainingplan\observer::cohort_member_added'
+        'callback' => '\block_trainingplan\observer::cohort_member_added',
     ],
     [
         'eventname' => '\core\event\cohort_member_removed',
-        'callback' => '\block_trainingplan\observer::cohort_member_removed'
+        'callback' => '\block_trainingplan\observer::cohort_member_removed',
     ],
     [
         'eventname' => '\core\event\cohort_created',
@@ -55,7 +55,7 @@ $observers = [
     ],
     [
         'eventname'   => '\core\event\user_enrolled',
-        'callback'    => '\block_trainingplan\observer::user_enrolled'
+        'callback'    => '\block_trainingplan\observer::user_enrolled',
     ],
     // BLOCKER-3-FIX (v1.5.2): Open the next unit when a student submits their
     // assignment(s). A student must not be held to the calendar while waiting

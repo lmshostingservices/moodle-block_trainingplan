@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,6 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 require_once('../../config.php');
 require_login();
 
@@ -30,14 +30,31 @@ require_capability('block/trainingplan:manage', $sysctx);
 
 global $DB, $CFG;
 
+/**
+ * Block trainingplan export date.
+ *
+ * @param mixed $timestamp
+ * @return string
+ */
 function block_trainingplan_export_date($timestamp): string {
     return !empty($timestamp) ? userdate($timestamp) : '';
 }
 
+/**
+ * Block trainingplan export outcome.
+ *
+ * @param string $outcome
+ * @return string
+ */
 function block_trainingplan_export_outcome(string $outcome): string {
     return $outcome === 'NA' ? 'N/A' : $outcome;
 }
 
+/**
+ * Block trainingplan export outcome legend.
+ *
+ * @return string
+ */
 function block_trainingplan_export_outcome_legend(): string {
     return '
         <table border="1" cellpadding="5" cellspacing="0" style="width:100%;">
@@ -56,11 +73,11 @@ function block_trainingplan_export_outcome_legend(): string {
     ';
 }
 
-// Params
+// Params.
 $userid = required_param('userid', PARAM_INT);
 $user = $DB->get_record('user', ['id' => $userid], '*', MUST_EXIST);
 
-// Include TCPDF
+// Include TCPDF.
 require_once($CFG->libdir . '/pdflib.php');
 
 $pdf = new pdf();
@@ -72,17 +89,11 @@ $pdf->SetHeaderMargin(10);
 $pdf->SetFooterMargin(20);
 $pdf->AddPage();
 
-// // --- Branding ---
-// $logo = $CFG->dirroot . '/blocks/trainingplan/pix/logo.png';
-// $logohtml = file_exists($logo)
-//     ? '<img src="'.$logo.'" width="120">'
-//     : '<h2>Training Plan</h2>';
-
-// --- Header Section ---
+// Header Section.
 $html = '
 <table border="1" cellpadding="4" cellspacing="0" style="table-layout: fixed; width:100%;">
 <tr>
-    <td width="40%">'.$logohtml.'</td>
+    <td width="40%">' . $logohtml . '</td>
     <td width="60%" style="text-align:right;">
         <h2>Individual Training Plan</h2>
     </td>
@@ -93,10 +104,10 @@ $html = '
 
 <h3>Student Details</h3>
 <table cellpadding="3" cellspacing="0" border="0">
-<tr><td><b>Name:</b></td><td>'. fullname($user) .'</td></tr>
-<tr><td><b>Email:</b></td><td>'. $user->email .'</td></tr>
-<tr><td><b>User ID:</b></td><td>'. $userid .'</td></tr>
-<tr><td><b>Generated on:</b></td><td>'. userdate(time()) .'</td></tr>
+<tr><td><b>Name:</b></td><td>' . fullname($user) . '</td></tr>
+<tr><td><b>Email:</b></td><td>' . $user->email . '</td></tr>
+<tr><td><b>User ID:</b></td><td>' . $userid . '</td></tr>
+<tr><td><b>Generated on:</b></td><td>' . userdate(time()) . '</td></tr>
 </table>
 
 <br><br>
@@ -105,7 +116,7 @@ $html = '
 $html .= block_trainingplan_export_outcome_legend();
 
 
-// Fetch cohorts for this user
+// Fetch cohorts for this user.
 $cohorts = $DB->get_records_sql("
     SELECT c.id, c.name
       FROM {cohort} c
@@ -116,16 +127,15 @@ $cohorts = $DB->get_records_sql("
 if (!$cohorts) {
     $html .= "<p>No training plans found.</p>";
     $pdf->writeHTML($html);
-    $pdf->Output('trainingplan_'.$userid.'.pdf', 'I');
+    $pdf->Output('trainingplan_' . $userid . '.pdf', 'I');
     exit;
 }
 
 
-// Process each cohort
+// Process each cohort.
 foreach ($cohorts as $cohort) {
-
     $html .= '
-        <h3 style="margin-top:30px;">Cohort: '. format_string($cohort->name) .'</h3>
+        <h3 style="margin-top:30px;">Cohort: ' . format_string($cohort->name) . '</h3>
         <table border="1" cellpadding="4" cellspacing="0">
             <thead>
                 <tr style="background-color:#efefef; font-weight:bold;">
@@ -143,7 +153,7 @@ foreach ($cohorts as $cohort) {
 
     $seq = $DB->get_records('block_trainingplan_userseq', [
         'userid' => $userid,
-        'cohortid' => $cohort->id
+        'cohortid' => $cohort->id,
     ], 'orderindex ASC');
 
     $hidena = (bool)get_config('block_trainingplan', 'pdf_hide_na');
@@ -156,15 +166,15 @@ foreach ($cohorts as $cohort) {
 
         $course = $DB->get_record('course', ['id' => $r->courseid], 'fullname');
 
-        // Fetch schedule for signature + status
+        // Fetch schedule for signature + status.
         $schedule = $DB->get_record('block_trainingplan_schedule', [
             'userid' => $userid,
             'cohortid' => $cohort->id,
-            'courseid' => $r->courseid
+            'courseid' => $r->courseid,
         ]);
 
-        $progressval = $schedule ? number_format($schedule->progress, 1).'%' : '--';
-        
+        $progressval = $schedule ? number_format($schedule->progress, 1) . '%' : '--';
+
         $html .= '
             <tr>
                 <td width="8%">' . $r->orderindex . '</td>
@@ -176,12 +186,11 @@ foreach ($cohorts as $cohort) {
                 <td width="10%">' . $progressval . '</td>
             </tr>
         ';
-
     }
 
     $html .= '</tbody></table>';
 
-    // --- Add Signature Section if ANY course is signed ---
+    // Add Signature Section if ANY course is signed.
     $signature = null;
     $signdate = null;
 
@@ -189,18 +198,17 @@ foreach ($cohorts as $cohort) {
         $s = $DB->get_record('block_trainingplan_schedule', [
             'userid' => $userid,
             'cohortid' => $cohort->id,
-            'courseid' => $r->courseid
+            'courseid' => $r->courseid,
         ]);
 
         if ($s && !empty($s->signature)) {
             $signature = $s->signature;
             $signdate = $s->signdate;
-            break; // one signature per plan
+            break; // One signature per plan.
         }
     }
 
     if ($signature) {
-
         // TCPDF's writeHTML() cannot render a data-URI <img src>, which is why
         // the signature never appeared. The reliable method is TCPDF's Image()
         // with the '@' prefix, which takes RAW base64 (no data-URI prefix).
@@ -225,20 +233,20 @@ foreach ($cohorts as $cohort) {
 }
 
 
-// Footer
+// Footer.
 $pdf->setPrintFooter(true);
 $pdf->setFooterData(['line' => 1], ['Generated by Training Plan System']);
 
-// Output PDF
+// Output PDF.
 $pdf->writeHTML($html);
 
 // Draw the signature image (if any) using TCPDF Image() with the '@' raw-base64
 // prefix. This is the reliable path — writeHTML() cannot embed data URIs.
 if (!empty($signatureimg)) {
-    // '@' tells TCPDF the string is raw image data (base64-decoded internally).
+    // Tells TCPDF the string is raw image data (base64-decoded internally).
     // Place it near the current Y position at the left margin, 50mm wide.
     $pdf->Image('@' . base64_decode($signatureimg), 15, $pdf->GetY(), 50, 0, 'PNG');
 }
 
-$pdf->Output('trainingplan_'.$userid.'.pdf', 'I');
+$pdf->Output('trainingplan_' . $userid . '.pdf', 'I');
 exit;

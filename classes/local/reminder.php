@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,11 +14,31 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace block_trainingplan\local;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Reminder.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class reminder {
+    /**
+     * Send bulk.
+     *
+     * @param array $userids
+     * @param string $message
+     * @param string|null $subject
+     */
     public static function send_bulk(array $userids, string $message, ?string $subject = null): void {
         global $DB;
 

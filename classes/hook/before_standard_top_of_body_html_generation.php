@@ -16,8 +16,6 @@
 
 namespace block_trainingplan\hook;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Shows site administrators a repair banner while the recorded plugin version is
  * stranded above the version the installed files declare.
@@ -30,10 +28,12 @@ defined('MOODLE_INTERNAL') || die();
  *
  * @package   block_trainingplan
  * @copyright 2026 LMS-Labs
- * @license   http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class before_standard_top_of_body_html_generation {
     /**
+     * Show the version repair notice on admin pages when it is needed.
+     *
      * @param \core\hook\output\before_standard_top_of_body_html_generation $hook
      */
     public static function callback(
@@ -43,9 +43,11 @@ class before_standard_top_of_body_html_generation {
 
         // Never on CLI, AJAX or web service requests — there is nobody to read it and
         // injecting HTML into a JSON response would corrupt it.
-        if ((defined('CLI_SCRIPT') && CLI_SCRIPT)
+        if (
+            (defined('CLI_SCRIPT') && CLI_SCRIPT)
             || (defined('AJAX_SCRIPT') && AJAX_SCRIPT)
-            || (defined('WS_SERVER') && WS_SERVER)) {
+            || (defined('WS_SERVER') && WS_SERVER)
+        ) {
             return;
         }
         if (!isloggedin() || isguestuser()) {

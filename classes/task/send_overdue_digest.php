@@ -16,8 +16,6 @@
 
 namespace block_trainingplan\task;
 
-defined('MOODLE_INTERNAL') || die();
-
 use block_trainingplan\local\overdue;
 use block_trainingplan\local\notifier;
 
@@ -46,16 +44,24 @@ use block_trainingplan\local\notifier;
  *    tells you exactly who would have been mailed.
  * @package    block_trainingplan
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class send_overdue_digest extends \core\task\scheduled_task {
     /** Never list more than this many learners in one email. */
     private const MAX_ROWS = 50;
 
+    /**
+     * Get name.
+     *
+     * @return string
+     */
     public function get_name(): string {
         return get_string('cron_send_overdue_digest', 'block_trainingplan');
     }
 
+    /**
+     * Execute.
+     */
     public function execute() {
         global $DB;
 
@@ -157,6 +163,9 @@ class send_overdue_digest extends \core\task\scheduled_task {
 
     /**
      * Build and send one trainer's digest.
+     * @param int $trainerid
+     * @param array $plans
+     * @param int $now
      */
     private function send_digest(int $trainerid, array $plans, int $now): bool {
         global $DB;
@@ -186,7 +195,11 @@ class send_overdue_digest extends \core\task\scheduled_task {
 
             $lines[] = sprintf(
                 '%s - stuck on "%s" - due %s (%d days ago) - %d course(s) behind',
-                $name, $coursename, $due, $plan->daysbehind, $plan->coursesbehind
+                $name,
+                $coursename,
+                $due,
+                $plan->daysbehind,
+                $plan->coursesbehind
             );
 
             $htmlrows[] = '<tr>'

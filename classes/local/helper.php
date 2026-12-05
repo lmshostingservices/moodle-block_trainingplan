@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,11 +14,30 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace block_trainingplan\local;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Helper.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class helper {
+    /**
+     * Get user cohorts.
+     *
+     * @param int $userid
+     * @return array
+     */
     public static function get_user_cohorts(int $userid): array {
         global $DB;
         $sql = "SELECT c.* FROM {cohort} c
@@ -35,11 +46,24 @@ class helper {
         return $DB->get_records_sql($sql, ['userid' => $userid]);
     }
 
+    /**
+     * Get cohort units.
+     *
+     * @param int $cohortid
+     * @return array
+     */
     public static function get_cohort_units(int $cohortid): array {
         global $DB;
         return $DB->get_records('block_trainingplan_units', ['cohortid' => $cohortid], 'orderindex ASC');
     }
 
+    /**
+     * Get user schedule.
+     *
+     * @param int $userid
+     * @param int|null $cohortid
+     * @return array
+     */
     public static function get_user_schedule(int $userid, ?int $cohortid = null): array {
         global $DB;
         $params = ['userid' => $userid];
@@ -51,6 +75,13 @@ class helper {
         return $DB->get_records_select('block_trainingplan_schedule', $where, $params, 'startdate ASC');
     }
 
+    /**
+     * Get approved marksheet.
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @return \stdClass
+     */
     public static function get_approved_marksheet(int $userid, int $courseid): ?\stdClass {
         global $DB;
 
@@ -63,6 +94,13 @@ class helper {
         return $records ? reset($records) : null;
     }
 
+    /**
+     * Get marksheet state.
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @return array
+     */
     public static function get_marksheet_state(int $userid, int $courseid): array {
         $record = self::get_approved_marksheet($userid, $courseid);
         if (!$record) {
@@ -80,6 +118,13 @@ class helper {
         ];
     }
 
+    /**
+     * Compute course progress.
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @return array
+     */
     public static function compute_course_progress(int $userid, int $courseid): array {
         global $CFG;
         require_once($CFG->libdir . '/completionlib.php');
@@ -99,6 +144,9 @@ class helper {
         return ['percent' => $percent, 'completed' => $completed, 'timecompleted' => $timecompleted];
     }
 
+    /**
+     * Refresh all progress cache.
+     */
     public static function refresh_all_progress_cache(): void {
         global $DB;
         $recs = $DB->get_records('block_trainingplan_schedule', null, '', 'id,userid,courseid,status,progress');
@@ -107,20 +155,27 @@ class helper {
             $p = self::compute_course_progress($rec->userid, $rec->courseid);
             $rec->progress = $p['percent'];
             if ($p['completed']) {
+                // Signature is not tied to completion, so nothing else to do here.
                 $rec->status = 'completed';
-                if (empty($rec->signdate)) {
-                    // Signature is not tied to completion, so do nothing here.
-                }
             }
             $rec->timemodified = $now;
             $DB->update_record('block_trainingplan_schedule', $rec);
         }
     }
 
+    /**
+     * Shift schedule from first unit.
+     *
+     * @param int $userid
+     * @param int $cohortid
+     * @param int $newfirststart
+     */
     public static function shift_schedule_from_first_unit(int $userid, int $cohortid, int $newfirststart): void {
         global $DB;
         $units = $DB->get_records('block_trainingplan_units', ['cohortid' => $cohortid], 'orderindex ASC');
-        if (!$units) { return; }
+        if (!$units) {
+            return;
+        }
 
         $bycourse = [];
         foreach ($units as $u) {
@@ -128,7 +183,9 @@ class helper {
         }
 
         $sched = $DB->get_records('block_trainingplan_schedule', ['userid' => $userid, 'cohortid' => $cohortid], 'startdate ASC');
-        if (!$sched) { return; }
+        if (!$sched) {
+            return;
+        }
 
         $start = $newfirststart;
         foreach ($sched as $row) {
@@ -181,7 +238,7 @@ class helper {
                 'source=%s changedby=%d userid=%d cohortid=%d courseid=%d',
                 $source,
                 $changedby,
-                (int)($row->userid   ?? 0),
+                (int)($row->userid ?? 0),
                 (int)($row->cohortid ?? 0),
                 (int)($row->courseid ?? 0)
             );
@@ -197,7 +254,7 @@ class helper {
 
         // Audit log row.
         $DB->insert_record('block_trainingplan_outcome_log', (object)[
-            'userid'      => (int)($row->userid   ?? 0),
+            'userid'      => (int)($row->userid ?? 0),
             'courseid'    => (int)($row->courseid ?? 0),
             'cohortid'    => (int)($row->cohortid ?? 0),
             'oldoutcome'  => $oldoutcome,
@@ -210,6 +267,12 @@ class helper {
         return true;
     }
 
+    /**
+     * Csv export.
+     *
+     * @param array $rows
+     * @return string
+     */
     public static function csv_export(array $rows): string {
         $fh = fopen('php://temp', 'w+');
         // UTF-8 BOM so Excel opens the file without garbling special characters.
@@ -224,9 +287,9 @@ class helper {
                 $r['student'], $r['email'], $r['cohort'], $r['course'],
                 $r['startdate'], $r['enddate'],
                 $r['progress'], $r['status'],
-                $r['overdue']    ? 'Yes' : 'No',
-                $r['completed']  ? 'Yes' : 'No',
-                $r['signed']     ? 'Yes' : 'No',
+                $r['overdue'] ? 'Yes' : 'No',
+                $r['completed'] ? 'Yes' : 'No',
+                $r['signed'] ? 'Yes' : 'No',
             ]);
         }
         rewind($fh);

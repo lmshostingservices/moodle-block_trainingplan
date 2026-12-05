@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,6 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 require_once(__DIR__ . '/../../config.php');
 require_login();
 $sysctx = context_system::instance();
@@ -30,7 +30,7 @@ require_capability('block/trainingplan:manage', $sysctx);
 $userid = required_param('userid', PARAM_INT);
 $user = $DB->get_record('user', ['id' => $userid], '*', MUST_EXIST);
 
-// Page setup
+// Page setup.
 $PAGE->set_context($sysctx);
 $PAGE->set_url(new moodle_url('/blocks/trainingplan/edit.php', ['userid' => $userid]));
 $PAGE->set_title("Edit Training Plan - " . fullname($user));
@@ -38,7 +38,7 @@ $PAGE->requires->js_call_amd('block_trainingplan/edit', 'init', [sesskey(), $use
 
 echo $OUTPUT->header();
 
-// Fetch all cohorts for this user
+// Fetch all cohorts for this user.
 $cohorts = $DB->get_records_sql("
     SELECT c.id, c.name
     FROM {cohort} c
@@ -48,32 +48,36 @@ $cohorts = $DB->get_records_sql("
 echo html_writer::start_div('block_trainingplan-edit');
 echo html_writer::tag('h1', "Edit Training Plan for " . fullname($user), ['class' => 'mb-3']);
 
-// Cohort selector
+// Cohort selector.
 $options = [];
-foreach ($cohorts as $c) { $options[$c->id] = $c->name; }
+foreach ($cohorts as $c) {
+    $options[$c->id] = $c->name;
+}
 echo html_writer::select($options, 'tp-cohort', key($options), false, ['id' => 'tp-cohort', 'class' => 'form-select mb-3']);
-echo html_writer::tag('a',
+echo html_writer::tag(
+    'a',
     'Export Full Training Plan (PDF)',
     [
         'href'  => new moodle_url('/blocks/trainingplan/exportpdf.php', ['userid' => $userid]),
         'class' => 'btn btn-secondary mb-3',
-        'target' => '_blank'
+        'target' => '_blank',
     ]
 );
-echo html_writer::tag('a',
+echo html_writer::tag(
+    'a',
     'Export Selected Training Plan (PDF)',
     [
         'href'  => new moodle_url('/blocks/trainingplan/exportpdf_single.php', [
             'userid'   => $userid,
-            'cohortid' => key($options) // default cohort
+            'cohortid' => key($options), // Default cohort.
         ]),
         'class' => 'btn btn-secondary mb-3 ms-2',
         'id'    => 'tp-export-single',
-        'target' => '_blank'
+        'target' => '_blank',
     ]
 );
 
-// Table container
+// Table container.
 echo '<table id="tp-edit-table" class="table table-striped table-sm align-middle">';
 echo '<thead><tr>
         <th>Order</th>

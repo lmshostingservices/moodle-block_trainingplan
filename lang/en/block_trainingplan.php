@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -21,6 +13,14 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
 $string['pluginname'] = 'Training Plan';
 $string['blockname'] = 'Training Plan';
@@ -90,7 +90,6 @@ $string['notsigned'] = 'Not yet signed';
 
 // ---------------------------------------------------------------------------
 // Notification safety controls.
-// ---------------------------------------------------------------------------
 
 $string['notificationheading'] = 'Notification safety controls';
 $string['notificationheading_desc'] = 'These settings control whether this plugin is allowed to send any message at all. They fail closed: if notifications are disabled, nothing is sent, and every suppressed send is written to the cron log so you can see who would have been notified.';

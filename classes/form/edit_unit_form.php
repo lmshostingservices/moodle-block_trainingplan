@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,13 +14,31 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace block_trainingplan\form;
 
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
 
+/**
+ * Edit unit form.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class edit_unit_form extends \moodleform {
+    /**
+     * Definition.
+     */
     public function definition() {
         $mform = $this->_form;
 
@@ -43,7 +53,7 @@ class edit_unit_form extends \moodleform {
         $mform->setDefault('duration', 30);
 
         $mform->addElement('text', 'fee', get_string('fee', 'block_trainingplan'));
-        $mform->setType('fee', PARAM_RAW); // pipeline-ignore: PARAM_RAW — currency string cleaned server-side before save
+        $mform->setType('fee', PARAM_RAW); // Pipeline-ignore: PARAM_RAW — currency string cleaned server-side before save.
 
         $mform->addElement('select', 'type', get_string('type', 'block_trainingplan'), [
             'core' => get_string('core', 'block_trainingplan'),

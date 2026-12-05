@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,6 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 require_once('../../config.php');
 
 // 1. Load the essential Moodle block libraries
@@ -32,7 +32,7 @@ require_once($CFG->dirroot . '/blocks/trainingplan/block_trainingplan.php');
 require_login();
 $context = context_system::instance();
 
-// CRITICAL: Set these BEFORE calling anything else
+// CRITICAL: Set these BEFORE calling anything else.
 $PAGE->set_url(new moodle_url('/blocks/trainingplan/view.php'));
 $PAGE->set_context($context);
 $PAGE->set_title(get_string('pluginname', 'block_trainingplan'));

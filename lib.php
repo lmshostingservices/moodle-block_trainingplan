@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,8 +14,22 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-defined('MOODLE_INTERNAL') || die();
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
+/**
+ * Block trainingplan myprofile navigation.
+ *
+ * @param \core_user\output\myprofile\tree $tree
+ * @param mixed $user
+ * @param mixed $iscurrentuser
+ * @param mixed $course
+ */
 function block_trainingplan_myprofile_navigation(\core_user\output\myprofile\tree $tree, $user, $iscurrentuser, $course) {
     global $DB;
 
@@ -34,7 +40,9 @@ function block_trainingplan_myprofile_navigation(\core_user\output\myprofile\tre
          WHERE s.userid = ?
       ORDER BY c.name", [$user->id]);
 
-    if (!$plans) return;
+    if (!$plans) {
+        return;
+    }
 
     $html = html_writer::start_div('trainingplan-profile');
     $html .= html_writer::tag('h4', get_string('trainingplansigned', 'block_trainingplan'));
@@ -136,7 +144,7 @@ function block_trainingplan_repair_stranded_version() {
                 'message' => get_string('versionrepair_notneeded', 'block_trainingplan')];
     }
 
-    // add_to_config_log() gives an auditable record in mdl_config_log of exactly
+    // Add_to_config_log() gives an auditable record in mdl_config_log of exactly
     // what changed, by whom, and when — the same trail admin settings changes get.
     add_to_config_log('version', $state['stored'], (string) $state['target'], 'block_trainingplan');
     set_config('version', $state['target'], 'block_trainingplan');
@@ -146,8 +154,11 @@ function block_trainingplan_repair_stranded_version() {
     purge_all_caches();
 
     return ['ok' => true, 'from' => $state['stored'], 'to' => $state['target'],
-            'message' => get_string('versionrepair_done', 'block_trainingplan',
-                (object) ['from' => $state['stored'], 'to' => $state['target']])];
+            'message' => get_string(
+                'versionrepair_done',
+                'block_trainingplan',
+                (object) ['from' => $state['stored'], 'to' => $state['target']]
+            )];
 }
 
 /**

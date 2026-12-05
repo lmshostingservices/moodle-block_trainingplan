@@ -16,8 +16,6 @@
 
 namespace block_trainingplan\local;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Works out which training plans are behind schedule.
  *
@@ -40,7 +38,7 @@ defined('MOODLE_INTERNAL') || die();
  * This class does not send anything and does not write to the database.
  * @package    block_trainingplan
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class overdue {
     /**
@@ -211,6 +209,7 @@ class overdue {
      * context - normally its teachers. If a course has nobody, the caller
      * should fall back to system-level holders of the capability.
      *
+     * @param int $courseid
      * @return int[]  User ids.
      */
     public static function get_trainers_for_course(int $courseid): array {

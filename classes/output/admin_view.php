@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,16 +14,35 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-namespace block_trainingplan\output;
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
-defined('MOODLE_INTERNAL') || die();
+namespace block_trainingplan\output;
 
 use renderable;
 use templatable;
 use renderer_base;
 use stdClass;
 
+/**
+ * Admin view.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class admin_view implements renderable, templatable {
+    /**
+     * Export for template.
+     *
+     * @param renderer_base $output
+     * @return stdClass
+     */
     public function export_for_template(renderer_base $output): stdClass {
         global $DB, $PAGE;
 
@@ -68,7 +79,7 @@ class admin_view implements renderable, templatable {
                     'cohort' => $r->cohortname,
                     'cohortid' => $r->cohortid,
                     'editurl' => (new \moodle_url('/blocks/trainingplan/edit.php', ['userid' => $r->userid]))->out(false),
-                    'courses' => []
+                    'courses' => [],
                 ];
             }
             $marksheet = \block_trainingplan\local\helper::get_marksheet_state(
@@ -92,15 +103,14 @@ class admin_view implements renderable, templatable {
         // Register JS.
         $PAGE->requires->js_call_amd('block_trainingplan/admin', 'init', [
             (new \moodle_url('/blocks/trainingplan/ajax.php'))->out(false),
-            sesskey()
+            sesskey(),
         ]);
 
         return (object)[
             'rows' => $rows,
-            'cohorts' => array_map(fn($id,$name)=>['id'=>$id,'name'=>$name], array_keys($cohorts), $cohorts),
+            'cohorts' => array_map(fn($id, $name)=>['id' => $id, 'name' => $name], array_keys($cohorts), $cohorts),
             'selected' => $selected,
-            'hasrows' => !empty($rows)
+            'hasrows' => !empty($rows),
         ];
     }
-
 }

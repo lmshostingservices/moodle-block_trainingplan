@@ -14,9 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Message providers for block_trainingplan.
  *
@@ -36,10 +33,14 @@ defined('MOODLE_INTERNAL') || die();
  * So: email and popup are on. SMS and push are available but off. Nobody gets a
  * surprise text message the first time this runs, and an admin can still enable
  * SMS deliberately from Site administration > General > Messaging.
+ *
  * @package    block_trainingplan
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
+defined('MOODLE_INTERNAL') || die();
+
 $messageproviders = [
 
     // Sent by the cron task when a student is close to their end date.
@@ -50,7 +51,7 @@ $messageproviders = [
             'sms'         => MESSAGE_PERMITTED,
             'airnotifier' => MESSAGE_PERMITTED,
         ],
-        'capability' => 'moodle/site:sendmessage'
+        'capability' => 'moodle/site:sendmessage',
     ],
 
     // Sent by \block_trainingplan\local\reminder::send_bulk(), triggered from the
@@ -66,7 +67,7 @@ $messageproviders = [
             'sms'         => MESSAGE_PERMITTED,
             'airnotifier' => MESSAGE_PERMITTED,
         ],
-        'capability' => 'moodle/site:sendmessage'
+        'capability' => 'moodle/site:sendmessage',
     ],
 
     // Weekly digest to trainers listing learners whose plan has fallen behind.

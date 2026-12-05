@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,6 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 defined('MOODLE_INTERNAL') || die();
 
 if ($ADMIN->fulltree) {
@@ -30,7 +30,7 @@ if ($ADMIN->fulltree) {
         get_string('defaultfee', 'block_trainingplan'),
         get_string('defaultfee_desc', 'block_trainingplan'),
         '0.00',
-        PARAM_RAW_TRIMMED // pipeline-ignore: PARAM_RAW — admin-only free-text setting (fee/date/email list), validated on use
+        PARAM_RAW_TRIMMED // Pipeline-ignore: PARAM_RAW — admin-only free-text setting (fee/date/email list), validated on use.
     ));
 
     $settings->add(new admin_setting_configtext(
@@ -50,7 +50,6 @@ if ($ADMIN->fulltree) {
 
     // ---------------------------------------------------------------------
     // Notification safety controls.
-    // ---------------------------------------------------------------------
 
     $settings->add(new admin_setting_heading(
         'block_trainingplan/notificationheading',
@@ -72,7 +71,7 @@ if ($ADMIN->fulltree) {
         get_string('testrecipients', 'block_trainingplan'),
         get_string('testrecipients_desc', 'block_trainingplan'),
         '',
-        PARAM_RAW_TRIMMED // pipeline-ignore: PARAM_RAW — admin-only free-text setting (fee/date/email list), validated on use
+        PARAM_RAW_TRIMMED // Pipeline-ignore: PARAM_RAW — admin-only free-text setting (fee/date/email list), validated on use.
     ));
 
     // Historical cutoff. Plans already overdue before this date are never chased.
@@ -81,7 +80,7 @@ if ($ADMIN->fulltree) {
         get_string('overduecutoff', 'block_trainingplan'),
         get_string('overduecutoff_desc', 'block_trainingplan'),
         '',
-        PARAM_RAW_TRIMMED // pipeline-ignore: PARAM_RAW — admin-only free-text setting (fee/date/email list), validated on use
+        PARAM_RAW_TRIMMED // Pipeline-ignore: PARAM_RAW — admin-only free-text setting (fee/date/email list), validated on use.
     ));
 
     // Recipients who must never get a digest, whatever role they hold.
@@ -90,7 +89,7 @@ if ($ADMIN->fulltree) {
         get_string('excludedrecipients', 'block_trainingplan'),
         get_string('excludedrecipients_desc', 'block_trainingplan'),
         '',
-        PARAM_RAW_TRIMMED // pipeline-ignore: PARAM_RAW — admin-only free-text setting (fee/date/email list), validated on use
+        PARAM_RAW_TRIMMED // Pipeline-ignore: PARAM_RAW — admin-only free-text setting (fee/date/email list), validated on use.
     ));
 }
 

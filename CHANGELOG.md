@@ -2,7 +2,14 @@
 
 All notable changes to block_trainingplan.
 
-## 1.5.4 — 2026-07-21
+## 1.5.13 - 2026-12-05
+
+- First release on the LMS Labs store. Supported on Moodle 4.5 to 5.3.
+- Moodle's code checker and PHPDoc checker now pass with no errors or warnings: comments, docblocks and variable names tidied, long lines wrapped. No change to what teachers or students see.
+- Added Moodle Plugin CI on GitHub, run on Moodle 4.5, 5.2 and 5.3 with PostgreSQL and MariaDB.
+- Tested on Moodle 4.5, 5.2 and 5.3. Nothing to do after upgrading.
+
+## 1.5.4 - 2026-07-21
 
 ### Fixed
 
@@ -12,14 +19,14 @@ All notable changes to block_trainingplan.
   submitted. The assessment_submitted observer now promotes the submitted unit's own
   NYS row to IP (respecting manualoverride). Opening the next unit is unchanged.
 
-## 1.4.3 — 2026-07-13
+## 1.4.3 - 2026-07-13
 
 ### Fixed
 
 - Removed real user IDs that had been left in the "Test recipients" setting
   description as an example. Help text now uses generic placeholders.
 
-## 1.4.2 — 2026-07-13
+## 1.4.2 - 2026-07-13
 
 ### Fixed (important)
 
@@ -46,7 +53,7 @@ All notable changes to block_trainingplan.
 Installed and run on Moodle 5.0.1. Task registers, cutoff resolves in the server
 timezone, query executes, no debugging output.
 
-## 1.4.1 — 2026-07-13
+## 1.4.1 - 2026-07-13
 
 ### Security
 
@@ -64,7 +71,7 @@ timezone, query executes, no debugging output.
 - Added GNU GPL v3 licence headers to all PHP files.
 - Added README, CHANGELOG and LICENSE for distribution.
 
-## 1.4.0 — 2026-07-13
+## 1.4.0 - 2026-07-13
 
 ### Added
 

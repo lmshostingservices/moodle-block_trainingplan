@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,6 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 require_once('../../config.php');
 require_login();
 
@@ -30,14 +30,31 @@ require_capability('block/trainingplan:manage', $sysctx);
 
 global $DB, $CFG;
 
+/**
+ * Block trainingplan export single date.
+ *
+ * @param mixed $timestamp
+ * @return string
+ */
 function block_trainingplan_export_single_date($timestamp): string {
     return !empty($timestamp) ? userdate($timestamp) : '';
 }
 
+/**
+ * Block trainingplan export single outcome.
+ *
+ * @param string $outcome
+ * @return string
+ */
 function block_trainingplan_export_single_outcome(string $outcome): string {
     return $outcome === 'NA' ? 'N/A' : $outcome;
 }
 
+/**
+ * Block trainingplan export single outcome legend.
+ *
+ * @return string
+ */
 function block_trainingplan_export_single_outcome_legend(): string {
     return '
         <table border="1" cellpadding="5" cellspacing="0" style="width:100%;">
@@ -70,7 +87,7 @@ $pdf->SetAuthor('Training Plan System');
 $pdf->SetTitle('Training Plan - ' . fullname($user));
 $pdf->AddPage();
 
-$html = '<h3>Cohort: '.format_string($cohort->name).'</h3>';
+$html = '<h3>Cohort: ' . format_string($cohort->name) . '</h3>';
 $html .= block_trainingplan_export_single_outcome_legend();
 
 $html .= '
@@ -91,7 +108,7 @@ $html .= '
 
 $seq = $DB->get_records('block_trainingplan_userseq', [
     'userid'   => $userid,
-    'cohortid' => $cohortid
+    'cohortid' => $cohortid,
 ], 'orderindex ASC');
 
 foreach ($seq as $r) {
@@ -100,10 +117,10 @@ foreach ($seq as $r) {
     $schedule = $DB->get_record('block_trainingplan_schedule', [
         'userid'   => $userid,
         'cohortid' => $cohortid,
-        'courseid' => $r->courseid
+        'courseid' => $r->courseid,
     ]);
 
-    $progressval = $schedule ? number_format($schedule->progress, 1).'%' : '--';
+    $progressval = $schedule ? number_format($schedule->progress, 1) . '%' : '--';
 
     $html .= '
         <tr>
@@ -116,11 +133,10 @@ foreach ($seq as $r) {
             <td width="10%">' . $progressval . '</td>
         </tr>
     ';
-
 }
 
 $html .= '</tbody></table>';
 
 $pdf->writeHTML($html);
-$pdf->Output('trainingplan_'.$userid.'_cohort_'.$cohortid.'.pdf', 'I');
+$pdf->Output('trainingplan_' . $userid . '_cohort_' . $cohortid . '.pdf', 'I');
 exit;

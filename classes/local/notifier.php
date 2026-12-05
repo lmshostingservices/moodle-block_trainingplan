@@ -16,8 +16,6 @@
 
 namespace block_trainingplan\local;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Central gatekeeper for every outbound message sent by block_trainingplan.
  *
@@ -38,7 +36,7 @@ defined('MOODLE_INTERNAL') || die();
  * WOULD have been notified without anything leaving the building.
  * @package    block_trainingplan
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class notifier {
     /**
@@ -102,7 +100,7 @@ class notifier {
         $mode = !empty($allow) ? 'SENDING (test recipient)' : 'SENDING';
         self::log("{$label}: {$mode}");
 
-        // message_send() returns the message id (int) on success, false on failure.
+        // Message_send() returns the message id (int) on success, false on failure.
         // Propagate the real outcome so callers can decide whether the cooldown stamp
         // should be consumed. A silent false from message_send() (e.g. provider
         // disabled in Moodle's notification preferences) previously looked like a
@@ -124,6 +122,7 @@ class notifier {
      *
      * mtrace() echoes directly to output, which would corrupt the JSON returned
      * by ajax.php. Only use it when we are genuinely in a CLI/cron context.
+     * @param string $message
      */
     private static function log(string $message): void {
         if (defined('CLI_SCRIPT') && CLI_SCRIPT) {

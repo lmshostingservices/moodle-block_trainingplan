@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,6 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace block_trainingplan\task;
 
 defined('MOODLE_INTERNAL') || die();
@@ -29,11 +29,26 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/completionlib.php');
 require_once($CFG->dirroot . '/completion/completion_completion.php');
 
+/**
+ * Update trainingplan status.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class update_trainingplan_status extends \core\task\scheduled_task {
+    /**
+     * Get name.
+     *
+     * @return string
+     */
     public function get_name(): string {
         return get_string('cron_update_trainingplan_status', 'block_trainingplan');
     }
 
+    /**
+     * Execute.
+     */
     public function execute() {
         global $DB;
 
@@ -48,7 +63,11 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         mtrace('TRAINING PLAN CRON STARTED');
         mtrace(str_repeat('-', 50));
 
-        $records = $DB->get_records_sql("\n            SELECT us.*\n              FROM {block_trainingplan_userseq} us\n          ORDER BY us.userid, us.cohortid, us.orderindex\n        ");
+        $records = $DB->get_records_sql(
+            "SELECT us.*
+               FROM {block_trainingplan_userseq} us
+           ORDER BY us.userid, us.cohortid, us.orderindex"
+        );
 
         $riskcooldown = 7 * DAYSECS;
         $riskwindow   = 10 * DAYSECS;
@@ -69,7 +88,6 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         $lastkey = null;
 
         foreach ($records as $r) {
-
             $key = "{$r->userid}-{$r->cohortid}";
             if ($key !== $lastkey) {
                 mtrace('');
@@ -94,7 +112,7 @@ class update_trainingplan_status extends \core\task\scheduled_task {
 
             [$course, $completion, $ue, $schedule] = $context;
 
-            // --- "DONE" exits — schedule-driven selection continues below. ---
+            // DONE" exits — schedule-driven selection continues below..
 
             // BLOCKER-1-FIX (v1.5.2): Approved marksheet is the ONLY automatic
             // source of outcome=C. Moodle course completion does NOT set C.
@@ -163,6 +181,12 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         mtrace(str_repeat('-', 50));
     }
 
+    /**
+     * Load course context.
+     *
+     * @param mixed $r
+     * @return array
+     */
     private function load_course_context($r): ?array {
         global $DB;
 
@@ -186,7 +210,7 @@ class update_trainingplan_status extends \core\task\scheduled_task {
 
         $ue = $DB->get_record('user_enrolments', [
             'enrolid' => $cohortinstance->id,
-            'userid'  => $r->userid
+            'userid'  => $r->userid,
         ]);
 
         if (!$ue) {
@@ -197,7 +221,7 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         $schedule = $DB->get_record('block_trainingplan_schedule', [
             'userid'   => $r->userid,
             'cohortid' => $r->cohortid,
-            'courseid' => $r->courseid
+            'courseid' => $r->courseid,
         ]);
 
         if (!$schedule) {
@@ -208,6 +232,12 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         return [$course, $completion, $ue, $schedule];
     }
 
+    /**
+     * Process manual override.
+     *
+     * @param mixed $r
+     * @param int $now
+     */
     private function process_manual_override($r, int $now): void {
         global $DB;
 
@@ -251,7 +281,8 @@ class update_trainingplan_status extends \core\task\scheduled_task {
                 mtrace("Activated due to manual outcome {$r->outcome}");
             }
         } else {
-            mtrace("No cohort enrolment row found for manual override (user {$r->userid}, course {$r->courseid}, cohort {$r->cohortid})");
+            mtrace("No cohort enrolment row found for manual override " .
+                "(user {$r->userid}, course {$r->courseid}, cohort {$r->cohortid})");
             if (in_array($r->outcome, ['C', 'CT', 'RPL', 'NYS', 'NA'], true)) {
                 $this->suspend_all_course_enrolments($r->userid, $r->courseid, $now);
             }
@@ -260,7 +291,7 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         $schedule = $DB->get_record('block_trainingplan_schedule', [
             'userid'   => $r->userid,
             'cohortid' => $r->cohortid,
-            'courseid' => $r->courseid
+            'courseid' => $r->courseid,
         ]);
 
         if ($schedule) {
@@ -274,12 +305,12 @@ class update_trainingplan_status extends \core\task\scheduled_task {
             // 1,014 rows with status='IP' and 182 with status='NYS' in production.
             if ($r->outcome === 'NA') {
                 $schedule->status = 'na';
-            } elseif (in_array($r->outcome, ['C', 'CT', 'RPL'], true)) {
+            } else if (in_array($r->outcome, ['C', 'CT', 'RPL'], true)) {
                 $schedule->status = 'completed';
-            } elseif ($r->outcome === 'IP') {
+            } else if ($r->outcome === 'IP') {
                 $schedule->status = 'active';
             } else {
-                $schedule->status = 'pending'; // NYS or any unknown transient state
+                $schedule->status = 'pending'; // NYS or any unknown transient state.
             }
             $schedule->timemodified = $now;
             $DB->update_record('block_trainingplan_schedule', $schedule);
@@ -291,11 +322,17 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         // AUDIT-TRAIL v1.5.5).
         if ($r->outcome !== $originaloutcome) {
             $newout = $r->outcome;
-            $r->outcome = $originaloutcome; // restore old so set_outcome can read it
+            $r->outcome = $originaloutcome; // Restore old so set_outcome can read it.
             \block_trainingplan\local\helper::set_outcome($r, $newout, 'marksheet', 0);
         }
     }
 
+    /**
+     * Get approved marksheet.
+     *
+     * @param mixed $r
+     * @return \stdClass
+     */
     private function get_approved_marksheet($r): ?\stdClass {
         return \block_trainingplan\local\helper::get_approved_marksheet(
             (int)$r->userid,
@@ -303,6 +340,13 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         );
     }
 
+    /**
+     * Reset in progress outcome.
+     *
+     * @param mixed $r
+     * @param int $now
+     * @param string $reason
+     */
     private function reset_in_progress_outcome($r, int $now, string $reason): void {
         // No-op. Automatic outcome resets are removed to respect admin-set values.
         // Outcomes are changed only by: (a) admin via the UI, or (b) an approved
@@ -311,6 +355,13 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         // single source of C (BLOCKER-1-FIX v1.5.2).
     }
 
+    /**
+     * Start course early.
+     *
+     * @param mixed $r
+     * @param mixed $schedule
+     * @param int $now
+     */
     private function start_course_early($r, $schedule, int $now): void {
         global $DB;
 
@@ -323,6 +374,14 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         $DB->update_record('block_trainingplan_schedule', $schedule);
     }
 
+    /**
+     * Sync enddate from marksheet.
+     *
+     * @param mixed $r
+     * @param mixed $schedule
+     * @param mixed $marksheet
+     * @param int $now
+     */
     private function sync_enddate_from_marksheet($r, $schedule, $marksheet, int $now): void {
         global $DB;
 
@@ -346,6 +405,12 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         }
     }
 
+    /**
+     * Normalise marksheet date.
+     *
+     * @param mixed $datevalue
+     * @return int
+     */
     private function normalise_marksheet_date($datevalue): int {
         if (empty($datevalue)) {
             return 0;
@@ -359,6 +424,14 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         return $timestamp ? (int)$timestamp : 0;
     }
 
+    /**
+     * Mark completed.
+     *
+     * @param mixed $r
+     * @param mixed $ue
+     * @param mixed $schedule
+     * @param int $now
+     */
     private function mark_completed($r, $ue, $schedule, int $now): void {
         global $DB;
 
@@ -373,6 +446,13 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         $this->sync_schedule($schedule, 'completed', $now);
     }
 
+    /**
+     * Mark course completed.
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @param int $now
+     */
     private function mark_course_completed(int $userid, int $courseid, int $now): void {
         $sendemail = (bool)get_config('block_trainingplan', 'sendcompletionemails');
 
@@ -394,6 +474,16 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         }
     }
 
+    /**
+     * Handle at risk.
+     *
+     * @param mixed $r
+     * @param mixed $ue
+     * @param mixed $schedule
+     * @param int $now
+     * @param int $window
+     * @param int $cooldown
+     */
     private function handle_at_risk($r, $ue, $schedule, int $now, int $window, int $cooldown): void {
         if (!$schedule->signdate || $ue->status != ENROL_USER_ACTIVE) {
             return;
@@ -425,6 +515,12 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         $DB->update_record('block_trainingplan_schedule', $schedule);
     }
 
+    /**
+     * Activate enrolment.
+     *
+     * @param mixed $ue
+     * @param int $now
+     */
     private function activate_enrolment($ue, int $now): void {
         // Enrolment status is NOT manipulated by this plugin (removed in v1.4.7,
         // confirmed correct in v1.4.9 forensic analysis).
@@ -438,10 +534,17 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         // IP units get a clickable link), and (2) the observer.php selective-delete fix
         // (v1.4.9) which prevents churned rows from losing their conclusive outcomes.
         if ($ue->status != ENROL_USER_ACTIVE) {
-            mtrace("[INFO] Enrolment id={$ue->id} is suspended — gating via block link only (enrolment manipulation disabled, see code comment).");
+            mtrace("[INFO] Enrolment id={$ue->id} is suspended — gating via block link only " .
+                "(enrolment manipulation disabled, see code comment).");
         }
     }
 
+    /**
+     * Suspend enrolment.
+     *
+     * @param mixed $ue
+     * @param int $now
+     */
     private function suspend_enrolment($ue, int $now): void {
         // No-op — see activate_enrolment() for full explanation.
         if ($ue->status != ENROL_USER_SUSPENDED) {
@@ -449,11 +552,25 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         }
     }
 
+    /**
+     * Suspend all course enrolments.
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @param int $now
+     */
     private function suspend_all_course_enrolments(int $userid, int $courseid, int $now): void {
         // No-op — see activate_enrolment() for full explanation.
         mtrace("[INFO] Would suspend all enrolments for user {$userid}, course {$courseid} — enrolment gating disabled.");
     }
 
+    /**
+     * Sync schedule.
+     *
+     * @param mixed $schedule
+     * @param string $status
+     * @param int $now
+     */
     private function sync_schedule($schedule, string $status, int $now): void {
         global $DB;
         $schedule->status = $status;
@@ -461,10 +578,19 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         $DB->update_record('block_trainingplan_schedule', $schedule);
     }
 
+    /**
+     * Send risk notification.
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @param int $enddate
+     * @param int $cohortid
+     * @return bool
+     */
     private function send_risk_notification(int $userid, int $courseid, int $enddate, int $cohortid): bool {
         global $DB;
 
-        $user   = $DB->get_record('user',   ['id' => $userid], '*', MUST_EXIST);
+        $user   = $DB->get_record('user', ['id' => $userid], '*', MUST_EXIST);
         $course = $DB->get_record('course', ['id' => $courseid], '*', MUST_EXIST);
 
         $message = "You are at risk of not completing your course: {$course->fullname}.\n"

@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,18 +14,46 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-namespace block_trainingplan\output;
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
-defined('MOODLE_INTERNAL') || die();
+namespace block_trainingplan\output;
 
 use renderable;
 use templatable;
 use renderer_base;
 use stdClass;
 
+/**
+ * Student view.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class student_view implements renderable, templatable {
-    public function __construct(private int $userid) {}
+    /**
+     * Create the student view for one user.
+     *
+     * @param int $userid The user whose training plan is shown.
+     */
+    public function __construct(
+        /** @var int The user whose training plan is shown. */
+        private int $userid
+    ) {
+    }
 
+    /**
+     * Export for template.
+     *
+     * @param renderer_base $output
+     * @return stdClass
+     */
     public function export_for_template(renderer_base $output): stdClass {
         global $DB;
 
@@ -48,11 +68,10 @@ class student_view implements renderable, templatable {
         $plans = [];
 
         foreach ($cohorts as $cohort) {
-
-            // Fetch ordered user sequence (THIS defines the real plan)
+            // Fetch ordered user sequence (THIS defines the real plan).
             $seqs = $DB->get_records('block_trainingplan_userseq', [
                 'userid'   => $this->userid,
-                'cohortid' => $cohort->id
+                'cohortid' => $cohort->id,
             ], 'orderindex ASC');
 
             if (!$seqs) {
@@ -71,10 +90,10 @@ class student_view implements renderable, templatable {
                     continue;
                 }
 
-                // Unit metadata
+                // Unit metadata.
                 $unit = $DB->get_record('block_trainingplan_units', [
                     'cohortid' => $cohort->id,
-                    'courseid' => $seq->courseid
+                    'courseid' => $seq->courseid,
                 ]);
 
                 if (!$unit) {
@@ -83,11 +102,11 @@ class student_view implements renderable, templatable {
 
                 $course = get_course($seq->courseid);
 
-                // Schedule record (progress, status, signature only)
+                // Schedule record (progress, status, signature only).
                 $schedule = $DB->get_record('block_trainingplan_schedule', [
                     'userid'   => $this->userid,
                     'cohortid' => $cohort->id,
-                    'courseid' => $seq->courseid
+                    'courseid' => $seq->courseid,
                 ]);
 
                 $startdate = (int)$seq->startdate;
@@ -107,8 +126,8 @@ class student_view implements renderable, templatable {
                 // "The student can access every IP unit" — no date caveat.
                 $canaccess = ($seq->outcome === 'IP');
 
-                // Duration from userseq dates
-                $duration_days = ($startdate && $enddate)
+                // Duration from userseq dates.
+                $durationdays = ($startdate && $enddate)
                     ? max(1, round(($enddate - $startdate) / DAYSECS))
                     : 0;
 
@@ -131,7 +150,7 @@ class student_view implements renderable, templatable {
                         case 'active':
                             $progress = 50.0;
                             break;
-                        default: // pending, expired, na, empty.
+                        default: // Pending, expired, na, empty.
                             $progress = 0.0;
                             break;
                     }
@@ -142,7 +161,7 @@ class student_view implements renderable, templatable {
                     'uniturl' => (new \moodle_url('/course/view.php', ['id' => $course->id]))->out(false),
                     'type' => $unit->type,
                     'startdate' => userdate($startdate),
-                    'duration' => $duration_days,
+                    'duration' => $durationdays,
                     'duedate' => $enddate ? userdate($enddate) : '',
                     'progress' => $progress,
                     'progresswidth' => (int)round($progress),
@@ -151,10 +170,10 @@ class student_view implements renderable, templatable {
                         ? userdate($enddate)
                         : '',
                     'statuslabel' => $seq->outcome,
-                    'canaccess' => $canaccess
+                    'canaccess' => $canaccess,
                 ];
 
-                // One signature per plan
+                // One signature per plan.
                 if (!$signed && $schedule && !empty($schedule->signdate)) {
                     $signed = true;
                     $signdate = $schedule->signdate;
@@ -173,7 +192,7 @@ class student_view implements renderable, templatable {
                 'signdate' => $signdate ? userdate($signdate) : null,
                 'signature' => $signatureimg,
                 'showsignbutton' => !$signed,
-                'units' => $units
+                'units' => $units,
             ];
         }
 
@@ -182,9 +201,8 @@ class student_view implements renderable, templatable {
             'hasplans' => !empty($plans),
             'sesskey' => sesskey(),
             'ajaxsignurl' => (new \moodle_url('/blocks/trainingplan/ajax.php', [
-                'action' => 'signplan'
-            ]))->out(false)
+                'action' => 'signplan',
+            ]))->out(false),
         ];
     }
-
 }

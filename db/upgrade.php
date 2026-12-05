@@ -14,8 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Upgrade steps for block_trainingplan.
  *
@@ -23,7 +21,7 @@ defined('MOODLE_INTERNAL') || die();
  * @return bool
  * @package    block_trainingplan
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 function xmldb_block_trainingplan_upgrade($oldversion) {
     global $DB;
@@ -43,7 +41,6 @@ function xmldb_block_trainingplan_upgrade($oldversion) {
     // It cannot cause any notification that was not already possible; it can only
     // suppress repeats.
     if ($oldversion < 2026071300) {
-
         $table = new xmldb_table('block_trainingplan_schedule');
         $field = new xmldb_field(
             'lastrisknotif',
@@ -78,7 +75,6 @@ function xmldb_block_trainingplan_upgrade($oldversion) {
     //
     // An admin can clear the setting to include the full backlog deliberately.
     if ($oldversion < 2026071304) {
-
         // The same guard used in db/install.php: once the cutoff has been
         // initialised we never touch it again, so an admin who deliberately clears
         // it (meaning "chase the whole backlog") is not silently overridden.
@@ -112,7 +108,6 @@ function xmldb_block_trainingplan_upgrade($oldversion) {
     // admin who has deliberately cleared it will have 'cutoffinitialised' set, so
     // their choice is preserved and this does nothing.
     if ($oldversion < 2026071311) {
-
         if (!get_config('block_trainingplan', 'cutoffinitialised')) {
             $today = (new \DateTime('now', \core_date::get_server_timezone_object()))
                 ->format('Y-m-d');
@@ -153,79 +148,85 @@ function xmldb_block_trainingplan_upgrade($oldversion) {
     // reload fresh bytecode immediately.
     if ($oldversion < 2026071314) {
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach ([
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (
+                [
                 'classes/task/update_trainingplan_status.php',
                 'classes/local/notifier.php',
                 'version.php',
                 'db/upgrade.php',
-            ] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                ] as $f
+            ) {
+                $full = $plugindir . '/' . $f;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_block_savepoint(true, 2026071314, 'trainingplan');
     }
 
     if ($oldversion < 2026071400) {
-        // v1.4.5 — Three cooperating outcome-change bugs fixed:
-        //  1. Backend auto-sets manualoverride=1 for conclusive outcomes (C, CT, RPL, NA)
-        //     so the cron can never silently revert a staff decision.
-        //  2. Date cascade in save_user_plan now stops at manualoverride rows instead of
-        //     overwriting dates staff deliberately set.
-        //  3. Duration calculation now guards against null/zero dates producing absurd durations.
-        //  No schema changes — pure logic fix.
+        // V1.4.5 — Three cooperating outcome-change bugs fixed:
+        // 1. Backend auto-sets manualoverride=1 for conclusive outcomes (C, CT, RPL, NA)
+        // so the cron can never silently revert a staff decision.
+        // 2. Date cascade in save_user_plan now stops at manualoverride rows instead of
+        // overwriting dates staff deliberately set.
+        // 3. Duration calculation now guards against null/zero dates producing absurd durations.
+        // No schema changes — pure logic fix.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach ([
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (
+                [
                 'ajax.php',
                 'amd/build/edit.min.js',
                 'classes/task/update_trainingplan_status.php',
                 'version.php',
                 'db/upgrade.php',
-            ] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                ] as $f
+            ) {
+                $full = $plugindir . '/' . $f;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_block_savepoint(true, 2026071400, 'trainingplan');
     }
 
     if ($oldversion < 2026071401) {
-        // v1.4.6 — CSV export: add Start Date / End Date columns and UTF-8 BOM;
-        //          Admin page: add manual Send Reminder UI.
+        // V1.4.6 — CSV export: add Start Date / End Date columns and UTF-8 BOM;
+        // Admin page: add manual Send Reminder UI.
         // No schema changes needed.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach ([
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (
+                [
                 'ajax.php',
                 'classes/local/helper.php',
                 'templates/admin.mustache',
                 'amd/build/admin.min.js',
                 'version.php',
                 'db/upgrade.php',
-            ] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                ] as $f
+            ) {
+                $full = $plugindir . '/' . $f;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_block_savepoint(true, 2026071401, 'trainingplan');
     }
 
     if ($oldversion < 2026071402) {
-        // v1.4.7 — CRITICAL FIX: Remove direct user_enrolments DB writes.
+        // V1.4.7 — CRITICAL FIX: Remove direct user_enrolments DB writes.
         //
         // update_trainingplan_status cron was calling $DB->update_record('user_enrolments', ...)
         // directly, bypassing the Moodle enrolment API. enrol_cohort_sync (hourly) unconditionally
@@ -237,84 +238,92 @@ function xmldb_block_trainingplan_upgrade($oldversion) {
         // is removed entirely. Use enrol_prereq2 (already installed) to configure per-course-pair
         // access gating if hard sequential gating is required.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach ([
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (
+                [
                 'classes/task/update_trainingplan_status.php',
                 'version.php',
                 'db/upgrade.php',
-            ] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                ] as $f
+            ) {
+                $full = $plugindir . '/' . $f;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_block_savepoint(true, 2026071402, 'trainingplan');
     }
 
     if ($oldversion < 2026071500) {
-        // v1.4.7 final: cron task now calls \core\cron::setup_user(get_admin())
+        // V1.4.7 final: cron task now calls \core\cron::setup_user(get_admin())
         // at the top of execute() so events are attributed to the site admin
         // account, not whoever happens to be $USER at cron time.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach ([
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (
+                [
                 'classes/task/update_trainingplan_status.php',
                 'version.php',
                 'db/upgrade.php',
-            ] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                ] as $f
+            ) {
+                $full = $plugindir . '/' . $f;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_block_savepoint(true, 2026071500, 'trainingplan');
     }
 
     if ($oldversion < 2026071501) {
-        // v1.4.8: Fix canaccess logic in student_view — NYS/C/CT/RPL units no
+        // V1.4.8: Fix canaccess logic in student_view — NYS/C/CT/RPL units no
         // longer render a live link. Only IP units are clickable.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach ([
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (
+                [
                 'classes/output/student_view.php',
                 'version.php',
                 'db/upgrade.php',
-            ] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                ] as $f
+            ) {
+                $full = $plugindir . '/' . $f;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_block_savepoint(true, 2026071501, 'trainingplan');
     }
 
     if ($oldversion < 2026071602) {
-        // v1.4.9: Re-enable proper Moodle enrolment gating via enrol_get_plugin() API.
+        // V1.4.9: Re-enable proper Moodle enrolment gating via enrol_get_plugin() API.
         // Remove automatic NYS -> IP outcome promotion to stop date-cascaded units
         // from silently becoming accessible. Outcomes are now admin-driven only.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach ([
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (
+                [
                 'classes/task/update_trainingplan_status.php',
                 'version.php',
                 'db/upgrade.php',
-            ] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                ] as $f
+            ) {
+                $full = $plugindir . '/' . $f;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_block_savepoint(true, 2026071602, 'trainingplan');
@@ -329,25 +338,27 @@ function xmldb_block_trainingplan_upgrade($oldversion) {
         // Also guarded process_manual_override() update_record so it only fires
         // when outcome or enddate actually changed (Bug 2 — re-stamp noise fix).
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach ([
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (
+                [
                 'classes/task/update_trainingplan_status.php',
                 'version.php',
                 'db/upgrade.php',
-            ] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                ] as $f
+            ) {
+                $full = $plugindir . '/' . $f;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_block_savepoint(true, 2026071603, 'trainingplan');
     }
 
     if ($oldversion < 2026071604) {
-        // v1.5.1 changes — no DB schema changes for C1/H1/H2/M2/M3 (PHP-only).
+        // V1.5.1 changes — no DB schema changes for C1/H1/H2/M2/M3 (PHP-only).
         // M1-FIX: Add unique constraint on userseq(userid, cohortid, courseid)
         // so any future logic slip fails loudly instead of silently creating duplicate rows.
         // Step 1: Deduplicate — keep the row with the highest id per triplet.
@@ -374,123 +385,126 @@ function xmldb_block_trainingplan_upgrade($oldversion) {
 
         // Opcache flush.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach ([
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (
+                [
                 'classes/task/update_trainingplan_status.php',
                 'classes/observer.php',
                 'classes/output/student_view.php',
                 'version.php',
                 'db/upgrade.php',
-            ] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                ] as $f
+            ) {
+                $full = $plugindir . '/' . $f;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_block_savepoint(true, 2026071604, 'trainingplan');
     }
 
     if ($oldversion < 2026071605) {
-        // v1.5.2 — PHP-only fixes. No DB schema changes.
+        // V1.5.2 — PHP-only fixes. No DB schema changes.
         // BLOCKER-1: Removed Moodle course completion as a source of outcome=C.
-        //            Marksheet is now the only automatic C path.
+        // Marksheet is now the only automatic C path.
         // BLOCKER-2: canaccess reverted to outcome=IP only (no date guard).
         // BLOCKER-3: assessable_submitted observer opens next NYS unit on submission.
         // BLOCKER-4: Marksheet block now guards CT/RPL/NA — never overwrites them.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach ([
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (
+                [
                 'classes/task/update_trainingplan_status.php',
                 'classes/observer.php',
                 'classes/output/student_view.php',
                 'db/events.php',
                 'version.php',
                 'db/upgrade.php',
-            ] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                ] as $f
+            ) {
+                $full = $plugindir . '/' . $f;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_block_savepoint(true, 2026071605, 'trainingplan');
     }
 
-    // v1.5.3 — REVERT-STUDENT-VIEW: student_view.php reverted to original NA-skip-only behaviour.
+    // V1.5.3 — REVERT-STUDENT-VIEW: student_view.php reverted to original NA-skip-only behaviour.
     // The full plan (NYS, IP, C, CT, RPL) is shown; NA units remain hidden. No DB schema change.
     if ($oldversion < 2026071800) {
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['classes/output/student_view.php', 'version.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['classes/output/student_view.php', 'version.php', 'db/upgrade.php'] as $f) {
+                $full = $plugindir . '/' . $f;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_block_savepoint(true, 2026071800, 'trainingplan');
     }
 
-    // v1.5.5 (2026072101) — Outcome-change audit trail + defensive IP→NYS guard.
+    // V1.5.5 (2026072101) — Outcome-change audit trail + defensive IP→NYS guard.
     //
     // PRIMARY DELIVERABLE: Client could not tell what changed an outcome or when,
     // forcing manual checking after reports of IP→NYS changes.
     //
     // Changes:
-    //  1. New table block_trainingplan_outcome_log — one row per outcome change,
-    //     with student, course, cohort, old→new outcome, source (cron /
-    //     observer:assessment_submitted / marksheet / manual_ui), acting user,
-    //     and timestamp.
+    // 1. New table block_trainingplan_outcome_log — one row per outcome change,
+    // with student, course, cohort, old→new outcome, source (cron /
+    // observer:assessment_submitted / marksheet / manual_ui), acting user,
+    // and timestamp.
     //
-    //  2. helper::set_outcome($row, $newoutcome, $source, $changedby) — every
-    //     outcome write in the plugin now goes through this method. It reads the
-    //     current outcome, writes the new one to block_trainingplan_userseq, and
-    //     inserts a matching log row. Returns early (no write, no log) if
-    //     unchanged.
+    // 2. helper::set_outcome($row, $newoutcome, $source, $changedby) — every
+    // outcome write in the plugin now goes through this method. It reads the
+    // current outcome, writes the new one to block_trainingplan_userseq, and
+    // inserts a matching log row. Returns early (no write, no log) if
+    // unchanged.
     //
-    //  3. Defensive guard inside set_outcome(): if oldoutcome=IP, newoutcome=NYS,
-    //     and source != 'manual_ui', the write is BLOCKED. An mtrace() + debugging()
-    //     warning fires with full context. No legitimate automatic IP→NYS exists;
-    //     any such attempt is a regression and must be caught loudly, not applied.
-    //     Manual (manual_ui) IP→NYS is still permitted (staff intent) but logged.
+    // 3. Defensive guard inside set_outcome(): if oldoutcome=IP, newoutcome=NYS,
+    // and source != 'manual_ui', the write is BLOCKED. An mtrace() + debugging()
+    // warning fires with full context. No legitimate automatic IP→NYS exists;
+    // any such attempt is a regression and must be caught loudly, not applied.
+    // Manual (manual_ui) IP→NYS is still permitted (staff intent) but logged.
     //
-    //  4. Admin visibility: ajax action 'get_outcome_log' returns paginated, filterable
-    //     outcome change records (filterable to IP→NYS in the last N days).
-    //     See ajax.php case 'get_outcome_log' for a raw SQL equivalent usable
-    //     directly in the DB for forensic queries.
+    // 4. Admin visibility: ajax action 'get_outcome_log' returns paginated, filterable
+    // outcome change records (filterable to IP→NYS in the last N days).
+    // See ajax.php case 'get_outcome_log' for a raw SQL equivalent usable
+    // directly in the DB for forensic queries.
     //
-    //  5. Section 1 audit (IP→NYS concern) still holds — confirmed by code review:
-    //     - cron active window: NYS→IP only (set_outcome source='cron')
-    //     - cron marksheet path: →C only (set_outcome source='marksheet')
-    //     - cron process_manual_override: →C only (set_outcome source='marksheet')
-    //     - observer assessment_submitted: NYS→IP only (set_outcome source='observer:…')
-    //     - ajax save_user_plan: any outcome allowed for staff (source='manual_ui')
-    //     - reset_in_progress_outcome(): still explicit no-op (line 299+)
-    //     - ensure_userseq_row(): INSERT only when row missing — no outcome overwrites
-    //     - cohort_member_removed / enrol_instance_deleted: selective delete only
-    //
+    // 5. Section 1 audit (IP→NYS concern) still holds — confirmed by code review:
+    // - cron active window: NYS→IP only (set_outcome source='cron')
+    // - cron marksheet path: →C only (set_outcome source='marksheet')
+    // - cron process_manual_override: →C only (set_outcome source='marksheet')
+    // - observer assessment_submitted: NYS→IP only (set_outcome source='observer:…')
+    // - ajax save_user_plan: any outcome allowed for staff (source='manual_ui')
+    // - reset_in_progress_outcome(): still explicit no-op (line 299+)
+    // - ensure_userseq_row(): INSERT only when row missing — no outcome overwrites
+    // - cohort_member_removed / enrol_instance_deleted: selective delete only
+    // .
     if ($oldversion < 2026072101) {
-
         // Create block_trainingplan_outcome_log.
         $table = new xmldb_table('block_trainingplan_outcome_log');
-        $table->add_field('id',          XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
-        $table->add_field('userid',      XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
-        $table->add_field('courseid',    XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
-        $table->add_field('cohortid',    XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
-        $table->add_field('oldoutcome',  XMLDB_TYPE_CHAR,    '10', null, null);   // nullable
-        $table->add_field('newoutcome',  XMLDB_TYPE_CHAR,    '10', null, XMLDB_NOTNULL);
-        $table->add_field('source',      XMLDB_TYPE_CHAR,    '40', null, XMLDB_NOTNULL);
-        $table->add_field('changedby',   XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('cohortid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('oldoutcome', XMLDB_TYPE_CHAR, '10', null, null);   // Nullable.
+        $table->add_field('newoutcome', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL);
+        $table->add_field('source', XMLDB_TYPE_CHAR, '40', null, XMLDB_NOTNULL);
+        $table->add_field('changedby', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
         $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
-        $table->add_index('user_course_idx',  XMLDB_INDEX_NOTUNIQUE, ['userid', 'courseid']);
+        $table->add_index('user_course_idx', XMLDB_INDEX_NOTUNIQUE, ['userid', 'courseid']);
         $table->add_index('outcome_time_idx', XMLDB_INDEX_NOTUNIQUE, ['newoutcome', 'timecreated']);
 
         if (!$dbman->table_exists($table)) {
@@ -499,8 +513,9 @@ function xmldb_block_trainingplan_upgrade($oldversion) {
 
         // Opcache flush so PHP-FPM workers reload the updated helper + cron + observer.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach ([
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (
+                [
                 'classes/local/helper.php',
                 'classes/task/update_trainingplan_status.php',
                 'classes/observer.php',
@@ -508,13 +523,14 @@ function xmldb_block_trainingplan_upgrade($oldversion) {
                 'version.php',
                 'db/upgrade.php',
                 'db/install.xml',
-            ] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                ] as $f
+            ) {
+                $full = $plugindir . '/' . $f;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
 

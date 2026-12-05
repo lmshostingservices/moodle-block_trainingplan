@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -21,6 +13,14 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
 
 define('NO_DEBUG_DISPLAY', true);
@@ -72,13 +72,13 @@ switch ($action) {
         require_login();
         $userid   = $USER->id;
         $cohortid = required_param('cohortid', PARAM_INT);
-        $signdata = optional_param('signature', '', PARAM_RAW); // Base64 signature string // pipeline-ignore: PARAM_RAW — base64 data-URL signature blob, validated before decode
+        $signdata = optional_param('signature', '', PARAM_RAW); // Pipeline-ignore: PARAM_RAW, base64 signature.
         $signdate = time();
 
         // Update only this user's plan for this cohort.
         $update = [
             'signdate' => $signdate,
-            'timemodified' => time()
+            'timemodified' => time(),
         ];
         if (!empty($signdata)) {
             $update['signature'] = $signdata;
@@ -126,11 +126,11 @@ switch ($action) {
 
         $where = $whereclauses ? 'WHERE ' . implode(' AND ', $whereclauses) : '';
         // Build WHERE and params as you already do ($where, $params).
-        // 1) Count total distinct user–cohort pairs (you already do this)
+        // 1) Count total distinct user–cohort pairs (you already do this).
         $offset = ($page - 1) * $perpage;
 
         // Count total distinct user–cohort pairs.
-        $countsql = "SELECT COUNT(*) 
+        $countsql = "SELECT COUNT(*)
                     FROM (
                             SELECT DISTINCT s.userid, s.cohortid
                             FROM {block_trainingplan_schedule} s
@@ -141,8 +141,8 @@ switch ($action) {
                     ) t";
         $total = $DB->count_records_sql($countsql, $params);
 
-        // --- 💡 FIX: Replace aliases for subquery
-        $where_sub = $where ? str_replace(['s.', 'u.'], ['s2.', 'u2.'], $where) : '';
+        // FIX: Replace aliases for subquery.
+        $wheresub = $where ? str_replace(['s.', 'u.'], ['s2.', 'u2.'], $where) : '';
 
         // Now safely build main SQL.
         $sql = "
@@ -157,7 +157,7 @@ switch ($action) {
                     JOIN {user} u2 ON u2.id = s2.userid
                     JOIN {cohort} c2 ON c2.id = s2.cohortid
                     JOIN {course} cr2 ON cr2.id = s2.courseid
-                    $where_sub
+                    $wheresub
                     ORDER BY c2.id, u2.lastname, s2.startdate
                     LIMIT $perpage OFFSET $offset
             ) p ON p.userid = s.userid AND p.cohortid = s.cohortid
@@ -168,9 +168,9 @@ switch ($action) {
 
         $records = $DB->get_records_sql($sql, $params);
 
-        
-          
-        // Group rows by (userid, cohortid)
+
+
+        // Group rows by (userid, cohortid).
         $grouped = [];
         foreach ($records as $r) {
             $key = "{$r->userid}-{$r->cohortid}";
@@ -182,7 +182,7 @@ switch ($action) {
                     'cohortid' => (int)$r->cohortid,
                     'cohort'   => format_string($r->cohortname),
                     'editurl' => (new \moodle_url('/blocks/trainingplan/edit.php', ['userid' => $r->userid]))->out(false),
-                    'courses'  => []
+                    'courses'  => [],
                 ];
             }
             $marksheet = \block_trainingplan\local\helper::get_marksheet_state(
@@ -207,9 +207,9 @@ switch ($action) {
             'status' => 'ok',
             'rows'   => $rows,
             'page'   => $page,
-            'perpage'=> $perpage,
+            'perpage' => $perpage,
             'total'  => $total,
-            'pages'  => ceil($total / $perpage)
+            'pages'  => ceil($total / $perpage),
         ]);
         break;
 
@@ -223,17 +223,17 @@ switch ($action) {
         echo json_encode(['status' => 'ok']);
         // Return fresh rows for the same cohort to refresh UI.
         // Fall through: pass cohortid via local var to list_rows case below.
-        $fallthrough_cohortid = $cohortid;
+        $fallthroughcohortid = $cohortid;
         $action = 'list_rows';
-        // fall through intentionally, so the list_rows case runs next
+        // Fall through intentionally, so the list_rows case runs next.
         break;
-    
-    
-    
+
+
+
     case 'reorder_units':
         require_capability('block/trainingplan:manage', $sysctx);
         $cohortid = required_param('cohortid', PARAM_INT);
-        $order    = required_param_array('order', PARAM_INT); // [courseid => orderindex]
+        $order    = required_param_array('order', PARAM_INT); // Courseid => orderindex].
 
         foreach ($order as $courseid => $idx) {
             if ($unit = $DB->get_record('block_trainingplan_units', ['cohortid' => $cohortid, 'courseid' => $courseid])) {
@@ -254,7 +254,9 @@ switch ($action) {
 
         if ($unit = $DB->get_record('block_trainingplan_units', ['cohortid' => $cohortid, 'courseid' => $courseid])) {
             $unit->duration = max(1, $duration);
-            if ($fee !== null) { $unit->fee = $fee; }
+            if ($fee !== null) {
+                $unit->fee = $fee;
+            }
             $unit->timemodified = time();
             $DB->update_record('block_trainingplan_units', $unit);
         }
@@ -288,9 +290,17 @@ switch ($action) {
 
         $where = [];
         $params = [];
-        if ($cohortid) { $where[] = 's.cohortid = :cohortid'; $params['cohortid'] = $cohortid; }
-        if ($status)   { $where[] = 's.status = :status';     $params['status']   = $status; }
-        if ($signed >= 0) { $where[] = ($signed ? 's.signdate IS NOT NULL' : 's.signdate IS NULL'); }
+        if ($cohortid) {
+            $where[] = 's.cohortid = :cohortid';
+            $params['cohortid'] = $cohortid;
+        }
+        if ($status) {
+            $where[] = 's.status = :status';
+            $params['status']   = $status;
+        }
+        if ($signed >= 0) {
+            $where[] = ($signed ? 's.signdate IS NOT NULL' : 's.signdate IS NULL');
+        }
 
         $wheresql = $where ? ('WHERE ' . implode(' AND ', $where)) : '';
         $sql = "SELECT s.*, u.firstname, u.lastname, u.email, c.name AS cohortname, cr.fullname AS coursename
@@ -310,10 +320,11 @@ switch ($action) {
                 'cohort'    => format_string($r->cohortname),
                 'course'    => format_string($r->coursename),
                 'startdate' => !empty($r->startdate) ? date('d/m/Y', (int)$r->startdate) : '',
-                'enddate'   => !empty($r->enddate)   ? date('d/m/Y', (int)$r->enddate)   : '',
+                'enddate'   => !empty($r->enddate) ? date('d/m/Y', (int)$r->enddate) : '',
                 'progress'  => block_trainingplan_progress_from_status($r->status, $r->progress),
                 'status'    => $r->status === 'na' ? 'N/A' : $r->status,
-                'overdue'   => !in_array($r->status, ['completed', 'na'], true) && !empty($r->enddate) && (time() > (int)$r->enddate),
+                'overdue'   => !in_array($r->status, ['completed', 'na'], true)
+                    && !empty($r->enddate) && (time() > (int)$r->enddate),
                 'completed' => $r->status === 'completed',
                 'signed'    => !empty($r->signdate),
             ];
@@ -333,25 +344,25 @@ switch ($action) {
 
         // 1️⃣ Check if we already have custom rows for this user/cohort.
         $existing = $DB->get_records('block_trainingplan_userseq', [
-            'userid' => $userid, 'cohortid' => $cohortid
+            'userid' => $userid, 'cohortid' => $cohortid,
         ], 'orderindex ASC');
 
         // 2️⃣ If none found, auto-build them from the default plan.
         if (!$existing) {
             $units = $DB->get_records('block_trainingplan_units', [
-                'cohortid' => $cohortid
+                'cohortid' => $cohortid,
             ], 'orderindex ASC');
 
             if ($units) {
                 // Fetch user's enrolment date in that cohort.
                 $member = $DB->get_record('cohort_members', [
-                    'userid' => $userid, 'cohortid' => $cohortid
+                    'userid' => $userid, 'cohortid' => $cohortid,
                 ]);
 
                 $start = $member ? (int)$member->timeadded : time();
 
                 foreach ($units as $u) {
-                    $end = strtotime('+30 days', $start); // default 1 month gap
+                    $end = strtotime('+30 days', $start); // Default 1 month gap.
                     $record = (object)[
                         'userid'      => $userid,
                         'cohortid'    => $cohortid,
@@ -360,15 +371,15 @@ switch ($action) {
                         'startdate'   => $start,
                         'enddate'     => $end,
                         'outcome'     => 'NYS',
-                        'timemodified'=> time()
+                        'timemodified' => time(),
                     ];
                     $DB->insert_record('block_trainingplan_userseq', $record);
-                    $start = $end; // next unit starts after previous ends
+                    $start = $end; // Next unit starts after previous ends.
                 }
             }
-            // Reload after insert
+            // Reload after insert.
             $existing = $DB->get_records('block_trainingplan_userseq', [
-                'userid' => $userid, 'cohortid' => $cohortid
+                'userid' => $userid, 'cohortid' => $cohortid,
             ], 'orderindex ASC');
         }
 
@@ -378,7 +389,7 @@ switch ($action) {
             $course = $DB->get_record('course', ['id' => $r->courseid], 'id, fullname');
             $unit = $DB->get_record('block_trainingplan_units', [
                 'cohortid' => $cohortid,
-                'courseid' => $r->courseid
+                'courseid' => $r->courseid,
             ], 'type');
             $rows[] = [
                 'courseid'   => $r->courseid,
@@ -388,7 +399,7 @@ switch ($action) {
                 'enddate'    => !empty($r->enddate) ? date('Y-m-d', (int)$r->enddate) : '',
                 'outcome'    => $r->outcome ?: 'NYS',
                 'manualoverride' => (int)$r->manualoverride,
-                'unittype' => $unit ? $unit->type : 'core'
+                'unittype' => $unit ? $unit->type : 'core',
             ];
         }
 
@@ -414,7 +425,7 @@ switch ($action) {
 
 
 
-            // ❗ Date validation
+            // Date validation.
         $isna = ($outcome === 'NA');
         if ($isna) {
             $startdate = null;
@@ -425,7 +436,7 @@ switch ($action) {
             echo json_encode([
                 'status' => 'error',
                 'errorcode' => 'invaliddates',
-                'message' => 'End date must be later than the start date. Please correct the dates.'
+                'message' => 'End date must be later than the start date. Please correct the dates.',
             ]);
             exit;
         }
@@ -435,8 +446,8 @@ switch ($action) {
         // manualoverride=1 regardless of whether the UI checkbox was ticked.
         // IP/NYS are left as the staff selected — the checkbox is still the
         // explicit control for those two transient states.
-        $conclusive_outcomes = ['C', 'CT', 'RPL', 'NA'];
-        if (in_array($outcome, $conclusive_outcomes, true)) {
+        $conclusiveoutcomes = ['C', 'CT', 'RPL', 'NA'];
+        if (in_array($outcome, $conclusiveoutcomes, true)) {
             $manualoverride = 1;
         }
 
@@ -444,7 +455,7 @@ switch ($action) {
         $rec = $DB->get_record('block_trainingplan_userseq', [
             'userid'   => $userid,
             'cohortid' => $cohortid,
-            'courseid' => $courseid
+            'courseid' => $courseid,
         ]);
 
         if ($rec) {
@@ -466,16 +477,18 @@ switch ($action) {
                 'enddate'      => $enddate,
                 'outcome'      => $outcome,
                 'manualoverride' => $manualoverride,
-                'timemodified' => time()
+                'timemodified' => time(),
             ];
             $DB->insert_record('block_trainingplan_userseq', $record);
         }
 
-        if ($sched = $DB->get_record('block_trainingplan_schedule', [
+        if (
+            $sched = $DB->get_record('block_trainingplan_schedule', [
             'userid' => $userid,
             'cohortid' => $cohortid,
-            'courseid' => $courseid
-        ])) {
+            'courseid' => $courseid,
+            ])
+        ) {
             if ($isna) {
                 $sched->startdate = 0;
                 $sched->enddate = 0;
@@ -494,10 +507,12 @@ switch ($action) {
         if ($unittype !== '') {
             $unittype = strtolower($unittype);
             if (in_array($unittype, ['core', 'elective'], true)) {
-                if ($unitrec = $DB->get_record('block_trainingplan_units', [
+                if (
+                    $unitrec = $DB->get_record('block_trainingplan_units', [
                     'cohortid' => $cohortid,
-                    'courseid' => $courseid
-                ])) {
+                    'courseid' => $courseid,
+                    ])
+                ) {
                     $unitrec->type = $unittype;
                     $unitrec->timemodified = time();
                     $DB->update_record('block_trainingplan_units', $unitrec);
@@ -509,7 +524,8 @@ switch ($action) {
         if (!$manualoverride && !$isna) {
             $nextcourses = $DB->get_records_select(
                 'block_trainingplan_userseq',
-                'userid = ? AND cohortid = ? AND orderindex > (SELECT orderindex FROM {block_trainingplan_userseq} WHERE userid = ? AND cohortid = ? AND courseid = ?)',
+                'userid = ? AND cohortid = ? AND orderindex > (SELECT orderindex FROM {block_trainingplan_userseq} ' .
+                    'WHERE userid = ? AND cohortid = ? AND courseid = ?)',
                 [$userid, $cohortid, $userid, $cohortid, $courseid],
                 'orderindex ASC'
             );
@@ -530,11 +546,13 @@ switch ($action) {
                     $next->enddate = null;
                     $next->timemodified = time();
                     $DB->update_record('block_trainingplan_userseq', $next);
-                    if ($nextsched = $DB->get_record('block_trainingplan_schedule', [
+                    if (
+                        $nextsched = $DB->get_record('block_trainingplan_schedule', [
                         'userid' => $userid,
                         'cohortid' => $cohortid,
-                        'courseid' => $next->courseid
-                    ])) {
+                        'courseid' => $next->courseid,
+                        ])
+                    ) {
                         $nextsched->startdate = 0;
                         $nextsched->enddate = 0;
                         $nextsched->status = 'na';
@@ -545,18 +563,20 @@ switch ($action) {
                 }
 
                 // Guard against null/zero start or end dates producing absurd durations.
-                $raw_duration = ((int)$next->enddate - (int)$next->startdate);
-                $duration = ($raw_duration > 0) ? max(1, round($raw_duration / DAYSECS)) : 30;
+                $rawduration = ((int)$next->enddate - (int)$next->startdate);
+                $duration = ($rawduration > 0) ? max(1, round($rawduration / DAYSECS)) : 30;
 
                 $next->startdate = $prevend;
                 $next->enddate = $prevend + ($duration * DAYSECS);
                 $next->timemodified = time();
                 $DB->update_record('block_trainingplan_userseq', $next);
-                if ($nextsched = $DB->get_record('block_trainingplan_schedule', [
+                if (
+                    $nextsched = $DB->get_record('block_trainingplan_schedule', [
                     'userid' => $userid,
                     'cohortid' => $cohortid,
-                    'courseid' => $next->courseid
-                ])) {
+                    'courseid' => $next->courseid,
+                    ])
+                ) {
                     $nextsched->startdate = $next->startdate;
                     $nextsched->enddate = $next->enddate;
                     $nextsched->timemodified = time();
@@ -574,21 +594,23 @@ switch ($action) {
         require_capability('block/trainingplan:manage', $sysctx);
         $userid   = required_param('userid', PARAM_INT);
         $cohortid = required_param('cohortid', PARAM_INT);
-        $orderjson = required_param('order', PARAM_RAW_TRIMMED); // pipeline-ignore: PARAM_RAW — JSON blob immediately json_decode()'d
+        $orderjson = required_param('order', PARAM_RAW_TRIMMED); // Pipeline-ignore: PARAM_RAW, JSON.
         $order = json_decode($orderjson, true);
 
         if (!$order || !is_array($order)) {
-            echo json_encode(['status'=>'error','msg'=>'Invalid order data']);
+            echo json_encode(['status' => 'error', 'msg' => 'Invalid order data']);
             break;
         }
 
-        // Fetch current timeline slots (startdates fixed in order)
-        $slots = $DB->get_records('block_trainingplan_userseq',
+        // Fetch current timeline slots (startdates fixed in order).
+        $slots = $DB->get_records(
+            'block_trainingplan_userseq',
             ['userid' => $userid, 'cohortid' => $cohortid],
-            'orderindex ASC');
+            'orderindex ASC'
+        );
 
         if (!$slots) {
-            echo json_encode(['status'=>'error','msg'=>'No existing sequence']);
+            echo json_encode(['status' => 'error', 'msg' => 'No existing sequence']);
             break;
         }
 
@@ -598,65 +620,127 @@ switch ($action) {
 
         $timelineindex = 0;
 
-        // Loop through new course order and apply startdate from timeline, enddate = start + duration
+        // Loop through new course order and apply startdate from timeline, enddate = start + duration.
         foreach ($order as $idx => $item) {
-            if (empty($item['courseid'])) continue;
+            if (empty($item['courseid'])) {
+                continue;
+            }
             $courseid = (int)$item['courseid'];
             $userseq = $DB->get_record('block_trainingplan_userseq', [
                 'userid' => $userid,
                 'cohortid' => $cohortid,
-                'courseid' => $courseid
+                'courseid' => $courseid,
             ], 'id,outcome');
 
             if ($userseq && $userseq->outcome === 'NA') {
-                $DB->set_field('block_trainingplan_userseq', 'orderindex', $idx + 1,
-                    ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
-                $DB->set_field('block_trainingplan_userseq', 'startdate', null,
-                    ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
-                $DB->set_field('block_trainingplan_userseq', 'enddate', null,
-                    ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
-                $DB->set_field('block_trainingplan_userseq', 'timemodified', time(),
-                    ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
-                $DB->set_field('block_trainingplan_schedule', 'startdate', 0,
-                    ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
-                $DB->set_field('block_trainingplan_schedule', 'enddate', 0,
-                    ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
-                $DB->set_field('block_trainingplan_schedule', 'status', 'na',
-                    ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
-                $DB->set_field('block_trainingplan_schedule', 'timemodified', time(),
-                    ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
+                $DB->set_field(
+                    'block_trainingplan_userseq',
+                    'orderindex',
+                    $idx + 1,
+                    ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+                );
+                $DB->set_field(
+                    'block_trainingplan_userseq',
+                    'startdate',
+                    null,
+                    ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+                );
+                $DB->set_field(
+                    'block_trainingplan_userseq',
+                    'enddate',
+                    null,
+                    ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+                );
+                $DB->set_field(
+                    'block_trainingplan_userseq',
+                    'timemodified',
+                    time(),
+                    ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+                );
+                $DB->set_field(
+                    'block_trainingplan_schedule',
+                    'startdate',
+                    0,
+                    ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+                );
+                $DB->set_field(
+                    'block_trainingplan_schedule',
+                    'enddate',
+                    0,
+                    ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+                );
+                $DB->set_field(
+                    'block_trainingplan_schedule',
+                    'status',
+                    'na',
+                    ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+                );
+                $DB->set_field(
+                    'block_trainingplan_schedule',
+                    'timemodified',
+                    time(),
+                    ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+                );
                 continue;
             }
 
             $start    = $timeline[$timelineindex] ?? (end($timeline) ?: time());
             $timelineindex++;
 
-            // Get duration from unit setup
+            // Get duration from unit setup.
             $unit = $DB->get_record('block_trainingplan_units', [
                 'cohortid' => $cohortid,
-                'courseid' => $courseid
+                'courseid' => $courseid,
             ]);
             $duration = $unit ? (int)$unit->duration : 30;
 
             $end = strtotime("+{$duration} days", $start);
 
-            $DB->set_field('block_trainingplan_userseq', 'orderindex', $idx + 1,
-                ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
-            $DB->set_field('block_trainingplan_userseq', 'startdate', $start,
-                ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
-            $DB->set_field('block_trainingplan_userseq', 'enddate', $end,
-                ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
-            $DB->set_field('block_trainingplan_userseq', 'timemodified', time(),
-                ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
-            $DB->set_field('block_trainingplan_schedule', 'startdate', $start,
-                ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
-            $DB->set_field('block_trainingplan_schedule', 'enddate', $end,
-                ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
-            $DB->set_field('block_trainingplan_schedule', 'timemodified', time(),
-                ['userid'=>$userid, 'cohortid'=>$cohortid, 'courseid'=>$courseid]);
+            $DB->set_field(
+                'block_trainingplan_userseq',
+                'orderindex',
+                $idx + 1,
+                ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+            );
+            $DB->set_field(
+                'block_trainingplan_userseq',
+                'startdate',
+                $start,
+                ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+            );
+            $DB->set_field(
+                'block_trainingplan_userseq',
+                'enddate',
+                $end,
+                ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+            );
+            $DB->set_field(
+                'block_trainingplan_userseq',
+                'timemodified',
+                time(),
+                ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+            );
+            $DB->set_field(
+                'block_trainingplan_schedule',
+                'startdate',
+                $start,
+                ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+            );
+            $DB->set_field(
+                'block_trainingplan_schedule',
+                'enddate',
+                $end,
+                ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+            );
+            $DB->set_field(
+                'block_trainingplan_schedule',
+                'timemodified',
+                time(),
+                ['userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]
+            );
         }
 
-        echo json_encode(['status'=>'ok']);
+        echo json_encode(['status' => 'ok']);
         break;
 
 
@@ -667,18 +751,18 @@ switch ($action) {
         //
         // SQL equivalent for direct DB use (useful for forensic queries):
         //
-        //   SELECT ol.timecreated, u.firstname, u.lastname, u.email,
-        //          cr.fullname AS course, c.name AS cohort,
-        //          ol.oldoutcome, ol.newoutcome, ol.source,
-        //          COALESCE(CONCAT(cu.firstname,' ',cu.lastname), '(system)') AS changedby_name
-        //     FROM mdl_block_trainingplan_outcome_log ol
-        //     JOIN mdl_user   u  ON u.id  = ol.userid
-        //     JOIN mdl_course cr ON cr.id = ol.courseid
-        //     JOIN mdl_cohort c  ON c.id  = ol.cohortid
-        //     LEFT JOIN mdl_user cu ON cu.id = ol.changedby
-        //    WHERE ol.newoutcome = 'NYS' AND ol.oldoutcome = 'IP'    -- remove to see all
-        //      AND ol.timecreated >= UNIX_TIMESTAMP(DATE_SUB(NOW(), INTERVAL 30 DAY))
-        //    ORDER BY ol.timecreated DESC;
+        // SELECT ol.timecreated, u.firstname, u.lastname, u.email,
+        // cr.fullname AS course, c.name AS cohort,
+        // ol.oldoutcome, ol.newoutcome, ol.source,
+        // COALESCE(CONCAT(cu.firstname,' ',cu.lastname), '(system)') AS changedby_name
+        // FROM mdl_block_trainingplan_outcome_log ol
+        // JOIN mdl_user   u  ON u.id  = ol.userid
+        // JOIN mdl_course cr ON cr.id = ol.courseid
+        // JOIN mdl_cohort c  ON c.id  = ol.cohortid
+        // LEFT JOIN mdl_user cu ON cu.id = ol.changedby
+        // WHERE ol.newoutcome = 'NYS' AND ol.oldoutcome = 'IP'    -- remove to see all
+        // AND ol.timecreated >= UNIX_TIMESTAMP(DATE_SUB(NOW(), INTERVAL 30 DAY))
+        // ORDER BY ol.timecreated DESC;
         require_capability('block/trainingplan:manage', $sysctx);
         $page    = max(1, optional_param('page', 1, PARAM_INT));
         $perpage = max(5, min(200, optional_param('perpage', 50, PARAM_INT)));
@@ -751,5 +835,5 @@ switch ($action) {
         break;
 
     default:
-    throw new moodle_exception('invalidaction');
+        throw new moodle_exception('invalidaction');
 }

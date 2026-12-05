@@ -1,12 +1,4 @@
 <?php
-/**
- * block_trainingplan file.
- *
- * @package    block_trainingplan
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -22,11 +14,29 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * block_trainingplan file.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace block_trainingplan;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Observer.
+ *
+ * @package    block_trainingplan
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class observer {
+    /**
+     * Cohort member added.
+     *
+     * @param \core\event\cohort_member_added $event
+     */
     public static function cohort_member_added(\core\event\cohort_member_added $event): void {
         global $DB, $CFG;
         require_once($CFG->dirroot . '/cohort/lib.php');
@@ -47,14 +57,14 @@ class observer {
         $start = time();
         foreach ($units as $unit) {
             $existingschedule = $DB->get_record('block_trainingplan_schedule', [
-                'userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $unit->courseid
+                'userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $unit->courseid,
             ]);
 
             if ($existingschedule) {
                 // Preserve existing dates — never overwrite staff-set or original timing.
                 $unitstart = (int)$existingschedule->startdate;
                 $unitend   = (int)$existingschedule->enddate;
-                $start     = $unitend; // keep sequential pointer consistent for new units after this
+                $start     = $unitend; // Keep sequential pointer consistent for new units after this.
             } else {
                 $unitstart = $start;
                 $unitend   = strtotime("+{$unit->duration} days", $start);
@@ -66,7 +76,7 @@ class observer {
                     'enddate'      => $unitend,
                     'progress'     => 0.0,
                     'status'       => 'pending',
-                    'timemodified' => time()
+                    'timemodified' => time(),
                 ]);
                 $start = $unitend;
             }
@@ -75,6 +85,11 @@ class observer {
         }
     }
 
+    /**
+     * Cohort member removed.
+     *
+     * @param \core\event\cohort_member_removed $event
+     */
     public static function cohort_member_removed(\core\event\cohort_member_removed $event): void {
         global $DB;
 
@@ -121,6 +136,11 @@ class observer {
     }
 
 
+    /**
+     * Cohort created.
+     *
+     * @param \core\event\cohort_created $event
+     */
     public static function cohort_created(\core\event\cohort_created $event): void {
         $cohortid = $event->objectid;
         debugging("Trainingplan: New cohort created (ID $cohortid)", DEBUG_DEVELOPER);
@@ -130,12 +150,13 @@ class observer {
     /**
      * When an enrol instance is created.
      * If it's a cohort sync, auto-create block_trainingplan_units row.
+     * @param \core\event\enrol_instance_created $event
      */
     public static function enrol_instance_created(\core\event\enrol_instance_created $event): void {
         global $DB;
         $data = $event->get_record_snapshot('enrol', $event->objectid);
         if ($data->enrol !== 'cohort' || empty($data->customint1)) {
-            return; // not cohort sync
+            return; // Not cohort sync.
         }
 
         self::insert_unit_record((int)$data->customint1, (int)$data->courseid);
@@ -145,6 +166,7 @@ class observer {
     /**
      * When a new course is created, look for cohort sync enrolments
      * and auto-populate block_trainingplan_units.
+     * @param \core\event\course_created $event
      */
     public static function course_created(\core\event\course_created $event): void {
         global $DB;
@@ -152,7 +174,7 @@ class observer {
 
         $enrols = $DB->get_records('enrol', [
             'courseid' => $courseid,
-            'enrol'    => 'cohort'
+            'enrol'    => 'cohort',
         ]);
 
         foreach ($enrols as $e) {
@@ -164,6 +186,7 @@ class observer {
 
     /**
      * When a cohort-sync enrolment instance is updated, ensure mapping exists.
+     * @param \core\event\enrol_instance_updated $event
      */
     public static function enrol_instance_updated(\core\event\enrol_instance_updated $event): void {
         $data = $event->get_record_snapshot('enrol', $event->objectid);
@@ -178,6 +201,8 @@ class observer {
     /**
      * Generic helper that ensures a cohort-course unit row exists.
      * Used by multiple observers.
+     * @param int $cohortid
+     * @param int $courseid
      */
     private static function insert_unit_record(int $cohortid, int $courseid): void {
         global $DB;
@@ -187,11 +212,11 @@ class observer {
             return;
         }
 
-        // Defaults (from settings if available)
+        // Defaults (from settings if available).
         $fee      = (float)get_config('block_trainingplan', 'defaultfee') ?: 0.00;
         $duration = (int)get_config('block_trainingplan', 'defaultduration') ?: 30;
 
-        // Determine order index (append to end)
+        // Determine order index (append to end).
         $maxorder = $DB->get_field_sql(
             'SELECT MAX(orderindex) FROM {block_trainingplan_units} WHERE cohortid = ?',
             [$cohortid]
@@ -215,6 +240,8 @@ class observer {
     /**
      * When a new course is cohort-synced, ensure schedule rows exist
      * for all current cohort members.
+     * @param int $cohortid
+     * @param int $courseid
      */
     private static function backfill_schedule_for_cohort_course(int $cohortid, int $courseid): void {
         global $DB, $CFG;
@@ -222,7 +249,7 @@ class observer {
 
         $unit = $DB->get_record('block_trainingplan_units', [
             'cohortid' => $cohortid,
-            'courseid' => $courseid
+            'courseid' => $courseid,
         ]);
         if (!$unit) {
             return;
@@ -240,7 +267,7 @@ class observer {
             $exists = $DB->record_exists('block_trainingplan_schedule', [
                 'userid' => $userid,
                 'cohortid' => $cohortid,
-                'courseid' => $courseid
+                'courseid' => $courseid,
             ]);
             if ($exists) {
                 continue;
@@ -262,17 +289,22 @@ class observer {
                 'enddate' => $end,
                 'progress' => 0.0,
                 'status' => 'pending',
-                'timemodified' => time()
+                'timemodified' => time(),
             ]);
             $inserted++;
 
             self::ensure_userseq_row($userid, $cohortid, $courseid, (int)$unit->orderindex, $start, $end);
         }
-
     }
 
     /**
      * Ensure block_trainingplan_userseq row exists for a user/cohort/course.
+     * @param int $userid
+     * @param int $cohortid
+     * @param int $courseid
+     * @param int $orderindex
+     * @param int $startdate
+     * @param int $enddate
      */
     private static function ensure_userseq_row(
         int $userid,
@@ -287,7 +319,7 @@ class observer {
         $exists = $DB->record_exists('block_trainingplan_userseq', [
             'userid' => $userid,
             'cohortid' => $cohortid,
-            'courseid' => $courseid
+            'courseid' => $courseid,
         ]);
         if ($exists) {
             return;
@@ -302,16 +334,20 @@ class observer {
             'enddate' => $enddate,
             'outcome' => 'NYS',
             'manualoverride' => 0,
-            'timemodified' => time()
+            'timemodified' => time(),
         ]);
     }
 
+    /**
+     * User enrolled.
+     *
+     * @param \core\event\user_enrolled $event
+     */
     public static function user_enrolled(\core\event\user_enrolled $event): void {
         global $DB;
 
         $userid   = $event->relateduserid;
         $courseid = $event->courseid;
-
 
         // Find cohort-sync enrol instance.
         // Note: user_enrolled->objectid is user_enrolments.id, not enrol.id.
@@ -328,13 +364,12 @@ class observer {
         if (!$instance || $instance->enrol !== 'cohort' || empty($instance->customint1)) {
             $type = $instance ? $instance->enrol : 'missing';
             $cohort = $instance->customint1 ?? 'none';
-            return; // Not a cohort-sync enrolment
+            return; // Not a cohort-sync enrolment.
         }
 
         $cohortid = $instance->customint1;
 
-
-        // Fetch units for this cohort
+        // Fetch units for this cohort.
         $units = $DB->get_records('block_trainingplan_units', ['cohortid' => $cohortid], 'orderindex ASC');
         if (!$units) {
             return;
@@ -345,11 +380,11 @@ class observer {
         foreach ($units as $unit) {
             $end = strtotime("+{$unit->duration} days", $start);
 
-            // avoid duplicates
+            // Avoid duplicates.
             $exists = $DB->record_exists('block_trainingplan_schedule', [
                 'userid' => $userid,
                 'cohortid' => $cohortid,
-                'courseid' => $unit->courseid
+                'courseid' => $unit->courseid,
             ]);
 
             if (!$exists) {
@@ -361,7 +396,7 @@ class observer {
                     'enddate'      => $end,
                     'progress'     => 0.0,
                     'status'       => 'pending',
-                    'timemodified' => time()
+                    'timemodified' => time(),
                 ]);
             }
 
@@ -386,6 +421,7 @@ class observer {
      *
      * Produces two concurrent IP units (current submitted-awaiting-marking +
      * next just-opened) — that is correct and expected per the rules.
+     * @param \mod_assign\event\assessable_submitted $event
      */
     public static function assessment_submitted(\mod_assign\event\assessable_submitted $event): void {
         global $DB;
@@ -513,6 +549,8 @@ class observer {
      * Returns true when every assign activity in the course has a submitted
      * (latest) submission for this user. Units with no assign activities
      * return true (nothing to require).
+     * @param int $userid
+     * @param int $courseid
      */
     private static function all_assignments_submitted(int $userid, int $courseid): bool {
         global $DB;
@@ -527,7 +565,7 @@ class observer {
         ", [$courseid]);
 
         if (!$assigns) {
-            return true; // no assign activities — treat as submitted
+            return true; // No assign activities — treat as submitted.
         }
 
         foreach ($assigns as $cm) {
@@ -544,8 +582,13 @@ class observer {
         return true;
     }
 
+    /**
+     * Enrol instance deleted.
+     *
+     * @param \core\event\enrol_instance_deleted $event
+     */
     public static function enrol_instance_deleted(
-    \core\event\enrol_instance_deleted $event
+        \core\event\enrol_instance_deleted $event
     ): void {
         global $DB;
 
@@ -557,11 +600,10 @@ class observer {
         $cohortid = (int)$instance->customint1;
         $courseid = (int)$instance->courseid;
 
-
         // 1. Remove unit mapping
         $DB->delete_records('block_trainingplan_units', [
             'cohortid' => $cohortid,
-            'courseid' => $courseid
+            'courseid' => $courseid,
         ]);
 
         // 2 & 3. Remove sequencing and schedules — but preserve rows where a
@@ -578,7 +620,7 @@ class observer {
         ]);
         foreach ($userseqrows as $row) {
             if (in_array($row->outcome, $conclusive, true)) {
-                continue; // preserve meaningful progress
+                continue; // Preserve meaningful progress.
             }
             $DB->delete_records('block_trainingplan_userseq', ['id' => $row->id]);
             $DB->delete_records('block_trainingplan_schedule', [
@@ -588,6 +630,4 @@ class observer {
             ]);
         }
     }
-
-
 }

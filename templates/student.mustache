@@ -138,7 +138,7 @@ require(['jquery'], function($) {
 
   function resizeCanvas() {
     const rect = canvas.parentElement.getBoundingClientRect();
-    canvas.width = rect.width - 10; // small padding
+    canvas.width = rect.width - 10; // Small padding.
     canvas.height = 150;
     ctx.lineWidth = 2;
     ctx.strokeStyle = '#000';
@@ -169,7 +169,9 @@ require(['jquery'], function($) {
   });
 
   $(canvas).on('mousemove touchmove', function(e) {
-    if (!drawing) return;
+    if (!drawing) {
+      return;
+    }
     const pos = e.touches ? e.touches[0] : e;
     ctx.lineTo(
       pos.clientX - canvas.getBoundingClientRect().left,
@@ -196,6 +198,7 @@ require(['jquery'], function($) {
     const signature = canvas.toDataURL('image/png');
 
     if (!signature || signature.length < 100) {
+      // eslint-disable-next-line no-alert
       alert('Please draw your signature before saving.');
       return;
     }
@@ -212,7 +215,8 @@ require(['jquery'], function($) {
           location.reload();
         }
       } catch (err) {
-        console.error('Signature save failed', err, resp);
+        window.console.error('Signature save failed', err, resp);
+        // eslint-disable-next-line no-alert
         alert('Something went wrong saving your signature.');
       }
     });

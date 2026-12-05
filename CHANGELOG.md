@@ -2,6 +2,12 @@
 
 All notable changes to block_trainingplan.
 
+## 1.5.14 - 2026-12-05
+
+- Privacy: the plugin now reports the personal data it keeps (each student's schedule, signature, unit order, outcomes and outcome history) to Moodle's privacy tools, and exports and deletes it on request. It previously said it stored no personal data.
+- When a teacher's data is deleted, outcome changes they made to other students stay in the log but no longer name them.
+- Added PHPUnit tests for the privacy provider. Nothing to do after upgrading.
+
 ## 1.5.13 - 2026-12-05
 
 - First release on the LMS Labs store. Supported on Moodle 4.5 to 5.3.

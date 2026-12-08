@@ -3,6 +3,11 @@ define(['jquery', 'core/str', 'jqueryui'], function($, Str) {
     const KEYS = ['nocohort', 'invalidjson', 'invalidresponse', 'nocourses', 'unit_core', 'unit_elective',
         'manual', 'moveup', 'movedown', 'save'];
     const S = {};
+    const showAlert = (msg) => {
+        // eslint-disable-next-line no-alert
+        alert(msg);
+    };
+    const alertKey = (key) => t(key).then(showAlert).catch(() => null);
     const edit = {};
     /**
      * Debug logging hook, a no-op in production builds.
@@ -221,8 +226,7 @@ define(['jquery', 'core/str', 'jqueryui'], function($, Str) {
                     response = typeof res === 'string' ? JSON.parse(res) : res;
                 } catch (e) {
                     log('❌ Invalid JSON response', res);
-                    // eslint-disable-next-line no-alert
-                    t('error_unexpected').then(s => alert(s)).catch(() => null);
+                    alertKey('error_unexpected');
                     return;
                 }
 
@@ -233,19 +237,16 @@ define(['jquery', 'core/str', 'jqueryui'], function($, Str) {
                     }
                 } else if (response.status === 'error') {
                     log('⚠️ Save validation error', response);
-                    // eslint-disable-next-line no-alert
                     if (response.message) {
-                        alert(response.message);
+                        showAlert(response.message);
                     } else {
-                        // eslint-disable-next-line no-alert
-                        t('error_invaliddata').then(s => alert(s)).catch(() => null);
+                        alertKey('error_invaliddata');
                     }
                 }
             })
-            .fail(err => {
-                log('❌ Save failed', err);
-                // eslint-disable-next-line no-alert
-                t('error_savefailed').then(s => alert(s)).catch(() => null);
+            .fail(xhr => {
+                log('❌ Save failed', xhr);
+                alertKey('error_savefailed');
            });
 
     }

@@ -1,4 +1,13 @@
-define(['jquery', 'jqueryui'], function($) {
+define(['jquery', 'core/str', 'jqueryui'], function($, Str) {
+    const t = (key) => Str.get_string(key, 'block_trainingplan');
+    const KEYS = ['nocohort', 'invalidjson', 'invalidresponse', 'nocourses', 'unit_core', 'unit_elective',
+        'manual', 'moveup', 'movedown', 'save'];
+    const S = {};
+    const showAlert = (msg) => {
+        // eslint-disable-next-line no-alert
+        alert(msg);
+    };
+    const alertKey = (key) => t(key).then(showAlert).catch(() => null);
     const edit = {};
     /**
      * Debug logging hook, a no-op in production builds.
@@ -38,7 +47,7 @@ define(['jquery', 'jqueryui'], function($) {
 
         if (!cohortid || !userid) {
             log('❌ Missing userid or cohortid', {userid, cohortid});
-            $('#tp-edit-table tbody').html('<tr><td colspan="7" class="text-muted">No cohort selected.</td></tr>');
+            $('#tp-edit-table tbody').html('<tr><td colspan="7" class="text-muted">' + S.nocohort + '</td></tr>');
             return;
         }
 
@@ -60,19 +69,19 @@ define(['jquery', 'jqueryui'], function($) {
 }
             } catch (e) {
                 log('❌ JSON parse failed', e);
-                $('#tp-edit-table tbody').html('<tr><td colspan="7" class="text-danger">Invalid JSON from server.</td></tr>');
+                $('#tp-edit-table tbody').html('<tr><td colspan="7" class="text-danger">' + S.invalidjson + '</td></tr>');
                 return;
             }
 
             if (!data || data.status !== 'ok') {
                 $('#tp-edit-table tbody').html(
-                    '<tr><td colspan="7" class="text-danger">Server returned invalid response.</td></tr>');
+                    '<tr><td colspan="7" class="text-danger">' + S.invalidresponse + '</td></tr>');
                 return;
             }
 
             if (!data.rows || !data.rows.length) {
                 $('#tp-edit-table tbody').html(
-                    '<tr><td colspan="7" class="text-muted">No courses found for this cohort.</td></tr>');
+                    '<tr><td colspan="7" class="text-muted">' + S.nocourses + '</td></tr>');
                 log('⚠️ No rows found', data);
                 return;
             }
@@ -110,8 +119,8 @@ define(['jquery', 'jqueryui'], function($) {
                     <td>${r.coursename}</td>
                     <td>
                         <select class="form-select form-select-sm tp-type">
-                            <option value="core" ${r.unittype === 'core' ? 'selected' : ''}>Core</option>
-                            <option value="elective" ${r.unittype === 'elective' ? 'selected' : ''}>Elective</option>
+                            <option value="core" ${r.unittype === 'core' ? 'selected' : ''}>${S.unit_core}</option>
+                            <option value="elective" ${r.unittype === 'elective' ? 'selected' : ''}>${S.unit_elective}</option>
                         </select>
                     </td>
                     <td><input type="date" class="form-control form-control-sm tp-start" value="${r.startdate}" /></td>
@@ -128,14 +137,14 @@ define(['jquery', 'jqueryui'], function($) {
                         <div class="form-check mt-1">
                             <input type="checkbox" class="form-check-input tp-override" 
                                 ${r.manualoverride ? 'checked' : ''}>
-                            <label class="form-check-label small">Manual</label>
+                            <label class="form-check-label small">${S.manual}</label>
                         </div>
                     </td>
                     <td>
                         <div class="btn-group">
-                            <button class="btn btn-light btn-sm tp-up" title="Move Up">▲</button>
-                            <button class="btn btn-light btn-sm tp-down" title="Move Down">▼</button>
-                            <button class="btn btn-success btn-sm tp-save">Save</button>
+                            <button class="btn btn-light btn-sm tp-up" title="${S.moveup}">▲</button>
+                            <button class="btn btn-light btn-sm tp-down" title="${S.movedown}">▼</button>
+                            <button class="btn btn-success btn-sm tp-save">${S.save}</button>
                         </div>
                     </td>
                 </tr>`;
@@ -217,8 +226,7 @@ define(['jquery', 'jqueryui'], function($) {
                     response = typeof res === 'string' ? JSON.parse(res) : res;
                 } catch (e) {
                     log('❌ Invalid JSON response', res);
-                    // eslint-disable-next-line no-alert
-                    alert('An unexpected error occurred while saving.');
+                    alertKey('error_unexpected');
                     return;
                 }
 
@@ -229,14 +237,16 @@ define(['jquery', 'jqueryui'], function($) {
                     }
                 } else if (response.status === 'error') {
                     log('⚠️ Save validation error', response);
-                    // eslint-disable-next-line no-alert
-                    alert(response.message || 'Invalid data. Please check your inputs.');
+                    if (response.message) {
+                        showAlert(response.message);
+                    } else {
+                        alertKey('error_invaliddata');
+                    }
                 }
             })
-            .fail(err => {
-                log('❌ Save failed', err);
-                // eslint-disable-next-line no-alert
-                alert('Failed to save training plan. Please try again.');
+            .fail(xhr => {
+                log('❌ Save failed', xhr);
+                alertKey('error_savefailed');
            });
 
     }
@@ -289,7 +299,18 @@ define(['jquery', 'jqueryui'], function($) {
             return;
         }
 
-        // Load first cohort automatically if present
+        // Load the strings first, then the first cohort.
+        Str.get_strings(KEYS.map(key => ({key: key, component: 'block_trainingplan'}))).then(strings => {
+            KEYS.forEach((key, i) => {
+                S[key] = strings[i];
+            });
+            return loadInitial();
+        }).catch(() => null);
+
+        /**
+         * Load the first cohort's courses.
+         */
+        function loadInitial() {
         const initialCohort = $cohort.val();
         log('📋 Initial cohort', initialCohort);
 
@@ -297,6 +318,7 @@ define(['jquery', 'jqueryui'], function($) {
             fetchCohortCourses(userid, initialCohort);
         } else {
             log('⚠️ No cohorts found for this user');
+        }
         }
 
         // When admin changes cohort

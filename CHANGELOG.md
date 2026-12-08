@@ -2,6 +2,13 @@
 
 All notable changes to block_trainingplan.
 
+## 1.5.15 - 2026-12-08
+
+- Fixed: the Training Plan admin view could not load its learner list on PostgreSQL sites, and learner search failed there too. Both queries now use Moodle's database-neutral SQL and paging.
+- Fixed: the admin view stopped with a database error on sites without the optional Final Marking Sheet plugin. The marking sheet column now shows "pending" when that plugin is not installed.
+- All page text, PDF and CSV headings, the at-risk notification and the browser messages now come from the language file, so they can be translated.
+- Tested on Moodle 4.5. Nothing to do after upgrading.
+
 ## 1.5.14 - 2026-12-05
 
 - Privacy: the plugin now reports the personal data it keeps (each student's schedule, signature, unit order, outcomes and outcome history) to Moodle's privacy tools, and exports and deletes it on request. It previously said it stored no personal data.

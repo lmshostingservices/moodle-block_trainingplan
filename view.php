@@ -52,7 +52,7 @@ $content = $mytrainingplan->get_content();
 if ($content && !empty($content->text)) {
     echo $content->text;
 } else {
-    echo "No training plan content available.";
+    echo $OUTPUT->notification(get_string('nocontent', 'block_trainingplan'), 'info');
 }
 
 echo $OUTPUT->footer();

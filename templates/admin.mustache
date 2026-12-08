@@ -26,7 +26,7 @@
     }
 }}
 <div class="trainingplan">
-<div class="ca-header">Training Plan</div>
+<div class="ca-header">{{#str}} pluginname, block_trainingplan {{/str}}</div>
 
 <div class="block_trainingplan-admin">
   <div class="d-flex mb-3 gap-2 align-items-end flex-wrap">
@@ -41,12 +41,12 @@
     </div>
     <div>
       <label class="form-label">{{#str}} searchuser, block_trainingplan {{/str}}</label>
-      <input id="tp-search" type="text" class="form-control" placeholder="Search by name or email...">
+      <input id="tp-search" type="text" class="form-control" placeholder="{{#str}} searchplaceholder, block_trainingplan {{/str}}">
     </div>
     <div class="ms-auto d-flex gap-2 align-items-end">
-      <button id="tp-refresh" class="btn btn-sm btn-outline-secondary">&#x21bb; Refresh</button>
-      <button id="tp-export" class="btn btn-sm btn-outline-primary">&#x2193; Export CSV</button>
-      <button id="tp-send-reminder-btn" class="btn btn-sm btn-warning" disabled>Send Reminder to Selected</button>
+      <button id="tp-refresh" class="btn btn-sm btn-outline-secondary">&#x21bb; {{#str}} refresh {{/str}}</button>
+      <button id="tp-export" class="btn btn-sm btn-outline-primary">&#x2193; {{#str}} exportcsv, block_trainingplan {{/str}}</button>
+      <button id="tp-send-reminder-btn" class="btn btn-sm btn-warning" disabled>{{#str}} sendreminderselected, block_trainingplan {{/str}}</button>
     </div>
   </div>
 
@@ -67,7 +67,7 @@
         <th>{{#str}} status, block_trainingplan {{/str}}</th>
         <th>{{#str}} marksheet, block_trainingplan {{/str}}</th>
         <th>{{#str}} signature, block_trainingplan {{/str}}</th>
-        <th>Edit</th>
+        <th>{{#str}} edit {{/str}}</th>
       </tr>
     </thead>
     <tbody>
@@ -77,8 +77,8 @@
   {{/hasrows}}
   <div id="tp-pagination" class="d-flex justify-content-between align-items-center mt-3">
     <div>
-      <button id="tp-prev" class="btn btn-sm btn-outline-secondary">&laquo; Prev</button>
-      <button id="tp-next" class="btn btn-sm btn-outline-secondary">Next &raquo;</button>
+      <button id="tp-prev" class="btn btn-sm btn-outline-secondary">&laquo; {{#str}} previous {{/str}}</button>
+      <button id="tp-next" class="btn btn-sm btn-outline-secondary">{{#str}} next {{/str}} &raquo;</button>
     </div>
     <div class="text-muted small">
       Page <span id="tp-page">1</span> of <span id="tp-pages">1</span>
@@ -94,13 +94,13 @@
 <!-- Send Reminder Modal -->
 <div id="tp-reminder-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.5);">
   <div style="background:#fff; border-radius:6px; max-width:480px; margin:10vh auto; padding:24px; position:relative;">
-    <h5 class="mb-3">Send Reminder</h5>
-    <p class="text-muted small mb-2">This message will be sent to <strong id="tp-reminder-count">0</strong> selected learner(s) via Moodle messaging.</p>
-    <label class="form-label">Message</label>
-    <textarea id="tp-reminder-message" class="form-control mb-3" rows="5" placeholder="Enter reminder message..."></textarea>
+    <h5 class="mb-3">{{#str}} sendreminder, block_trainingplan {{/str}}</h5>
+    <p class="text-muted small mb-2">{{#str}} reminder_intro, block_trainingplan, <strong id="tp-reminder-count">0</strong> {{/str}}</p>
+    <label class="form-label">{{#str}} message, core_message {{/str}}</label>
+    <textarea id="tp-reminder-message" class="form-control mb-3" rows="5" placeholder="{{#str}} reminderplaceholder, block_trainingplan {{/str}}"></textarea>
     <div class="d-flex gap-2 justify-content-end">
-      <button id="tp-reminder-cancel" class="btn btn-secondary btn-sm">Cancel</button>
-      <button id="tp-reminder-send" class="btn btn-warning btn-sm">Send</button>
+      <button id="tp-reminder-cancel" class="btn btn-secondary btn-sm">{{#str}} cancel {{/str}}</button>
+      <button id="tp-reminder-send" class="btn btn-warning btn-sm">{{#str}} send, block_trainingplan {{/str}}</button>
     </div>
   </div>
 </div>

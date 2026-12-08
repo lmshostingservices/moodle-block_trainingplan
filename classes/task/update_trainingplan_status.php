@@ -593,15 +593,17 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         $user   = $DB->get_record('user', ['id' => $userid], '*', MUST_EXIST);
         $course = $DB->get_record('course', ['id' => $courseid], '*', MUST_EXIST);
 
-        $message = "You are at risk of not completing your course: {$course->fullname}.\n"
-            . "Please complete it by " . userdate($enddate) . " to avoid suspension.";
+        $message = get_string('risk_message', 'block_trainingplan', (object)[
+            'course' => format_string($course->fullname),
+            'date' => userdate($enddate),
+        ]);
 
         $event = new \core\message\message();
         $event->component = 'block_trainingplan';
         $event->name = 'risknotification';
         $event->userfrom = \core_user::get_noreply_user();
         $event->userto = $user;
-        $event->subject = 'Training Plan Alert: At Risk';
+        $event->subject = get_string('risk_subject', 'block_trainingplan');
         $event->fullmessage = $message;
         $event->fullmessageformat = FORMAT_PLAIN;
         $event->fullmessagehtml = nl2br($message);

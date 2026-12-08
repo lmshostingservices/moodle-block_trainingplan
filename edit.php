@@ -33,7 +33,7 @@ $user = $DB->get_record('user', ['id' => $userid], '*', MUST_EXIST);
 // Page setup.
 $PAGE->set_context($sysctx);
 $PAGE->set_url(new moodle_url('/blocks/trainingplan/edit.php', ['userid' => $userid]));
-$PAGE->set_title("Edit Training Plan - " . fullname($user));
+$PAGE->set_title(get_string('edittitle', 'block_trainingplan', fullname($user)));
 $PAGE->requires->js_call_amd('block_trainingplan/edit', 'init', [sesskey(), $userid]);
 
 echo $OUTPUT->header();
@@ -46,7 +46,7 @@ $cohorts = $DB->get_records_sql("
     WHERE m.userid = ?", [$userid]);
 
 echo html_writer::start_div('block_trainingplan-edit');
-echo html_writer::tag('h1', "Edit Training Plan for " . fullname($user), ['class' => 'mb-3']);
+echo html_writer::tag('h1', get_string('editheading', 'block_trainingplan', fullname($user)), ['class' => 'mb-3']);
 
 // Cohort selector.
 $options = [];
@@ -56,7 +56,7 @@ foreach ($cohorts as $c) {
 echo html_writer::select($options, 'tp-cohort', key($options), false, ['id' => 'tp-cohort', 'class' => 'form-select mb-3']);
 echo html_writer::tag(
     'a',
-    'Export Full Training Plan (PDF)',
+    get_string('exportfullpdf', 'block_trainingplan'),
     [
         'href'  => new moodle_url('/blocks/trainingplan/exportpdf.php', ['userid' => $userid]),
         'class' => 'btn btn-secondary mb-3',
@@ -65,7 +65,7 @@ echo html_writer::tag(
 );
 echo html_writer::tag(
     'a',
-    'Export Selected Training Plan (PDF)',
+    get_string('exportselectedpdf', 'block_trainingplan'),
     [
         'href'  => new moodle_url('/blocks/trainingplan/exportpdf_single.php', [
             'userid'   => $userid,
@@ -80,13 +80,13 @@ echo html_writer::tag(
 // Table container.
 echo '<table id="tp-edit-table" class="table table-striped table-sm align-middle">';
 echo '<thead><tr>
-        <th>Order</th>
-        <th>Course</th>
-        <th>Type</th>
-        <th>Start Date</th>
-        <th>End Date</th>
-        <th>Outcome</th>
-        <th>Actions</th>
+        <th>' . get_string('col_order', 'block_trainingplan') . '</th>
+        <th>' . get_string('course') . '</th>
+        <th>' . get_string('col_type', 'block_trainingplan') . '</th>
+        <th>' . get_string('csv_startdate', 'block_trainingplan') . '</th>
+        <th>' . get_string('csv_enddate', 'block_trainingplan') . '</th>
+        <th>' . get_string('col_outcome', 'block_trainingplan') . '</th>
+        <th>' . get_string('actions') . '</th>
       </tr></thead><tbody></tbody></table>
       <button id="tp-save-order" class="btn btn-primary mb-3 d-none">Save Order</button>
 ';

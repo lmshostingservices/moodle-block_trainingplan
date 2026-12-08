@@ -83,7 +83,7 @@ require_once($CFG->libdir . '/pdflib.php');
 
 $pdf = new pdf();
 $pdf->SetCreator('Moodle');
-$pdf->SetAuthor('Training Plan System');
+$pdf->SetAuthor(get_string('pluginname', 'block_trainingplan'));
 $pdf->SetTitle('Training Plan - ' . fullname($user));
 $pdf->AddPage();
 

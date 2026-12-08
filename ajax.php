@@ -119,7 +119,8 @@ switch ($action) {
         }
 
         if ($search !== '') {
-            $whereclauses[] = $DB->sql_like('CONCAT(u.firstname, " ", u.lastname, " ", u.email)', ':search', false);
+            $fullname = $DB->sql_concat('u.firstname', "' '", 'u.lastname', "' '", 'u.email');
+            $whereclauses[] = $DB->sql_like($fullname, ':search', false);
             $params['search'] = '%' . $search . '%';
         }
 
@@ -143,29 +144,42 @@ switch ($action) {
         // FIX: Replace aliases for subquery.
         $wheresub = $where ? str_replace(['s.', 'u.'], ['s2.', 'u2.'], $where) : '';
 
-        // Now safely build main SQL.
-        $sql = "
-            SELECT s.*,
-                u.firstname, u.lastname, u.email,
-                c.name AS cohortname,
-                cr.id AS courseid, cr.fullname AS coursename
-            FROM {block_trainingplan_schedule} s
-            JOIN (
-                    SELECT DISTINCT s2.userid, s2.cohortid
-                    FROM {block_trainingplan_schedule} s2
-                    JOIN {user} u2 ON u2.id = s2.userid
-                    JOIN {cohort} c2 ON c2.id = s2.cohortid
-                    JOIN {course} cr2 ON cr2.id = s2.courseid
-                    $wheresub
-                    ORDER BY c2.id, u2.lastname, s2.startdate
-                    LIMIT $perpage OFFSET $offset
-            ) p ON p.userid = s.userid AND p.cohortid = s.cohortid
-            JOIN {user} u ON u.id = s.userid
-            JOIN {cohort} c ON c.id = s.cohortid
-            JOIN {course} cr ON cr.id = s.courseid
-        ORDER BY c.id, u.lastname, s.startdate";
+        // Page of distinct (user, cohort) pairs. Built with GROUP BY and the DML limit arguments so it runs on
+        // every supported database (PostgreSQL rejects ORDER BY columns that are not in a SELECT DISTINCT list).
+        $pagesql = "SELECT s2.userid, s2.cohortid, MIN(u2.lastname) AS lastname, MIN(s2.startdate) AS firststart
+                      FROM {block_trainingplan_schedule} s2
+                      JOIN {user} u2 ON u2.id = s2.userid
+                      JOIN {cohort} c2 ON c2.id = s2.cohortid
+                      JOIN {course} cr2 ON cr2.id = s2.courseid
+                      $wheresub
+                  GROUP BY s2.userid, s2.cohortid
+                  ORDER BY s2.cohortid, MIN(u2.lastname), MIN(s2.startdate)";
+        $pairconds = [];
+        $pairparams = [];
+        $rs = $DB->get_recordset_sql($pagesql, $params, $offset, $perpage);
+        $i = 0;
+        foreach ($rs as $pair) {
+            $pairconds[] = "(s.userid = :pu{$i} AND s.cohortid = :pc{$i})";
+            $pairparams["pu{$i}"] = $pair->userid;
+            $pairparams["pc{$i}"] = $pair->cohortid;
+            $i++;
+        }
+        $rs->close();
 
-        $records = $DB->get_records_sql($sql, $params);
+        $records = [];
+        if ($pairconds) {
+            $sql = "SELECT s.*,
+                           u.firstname, u.lastname, u.email,
+                           c.name AS cohortname,
+                           cr.id AS courseid, cr.fullname AS coursename
+                      FROM {block_trainingplan_schedule} s
+                      JOIN {user} u ON u.id = s.userid
+                      JOIN {cohort} c ON c.id = s.cohortid
+                      JOIN {course} cr ON cr.id = s.courseid
+                     WHERE " . implode(' OR ', $pairconds) . "
+                  ORDER BY c.id, u.lastname, s.startdate";
+            $records = $DB->get_records_sql($sql, $pairparams);
+        }
 
 
 
@@ -435,7 +449,7 @@ switch ($action) {
             echo json_encode([
                 'status' => 'error',
                 'errorcode' => 'invaliddates',
-                'message' => 'End date must be later than the start date. Please correct the dates.',
+                'message' => get_string('error_invaliddates', 'block_trainingplan'),
             ]);
             exit;
         }
@@ -597,7 +611,7 @@ switch ($action) {
         $order = json_decode($orderjson, true);
 
         if (!$order || !is_array($order)) {
-            echo json_encode(['status' => 'error', 'msg' => 'Invalid order data']);
+            echo json_encode(['status' => 'error', 'msg' => get_string('error_invalidorder', 'block_trainingplan')]);
             break;
         }
 
@@ -609,7 +623,7 @@ switch ($action) {
         );
 
         if (!$slots) {
-            echo json_encode(['status' => 'error', 'msg' => 'No existing sequence']);
+            echo json_encode(['status' => 'error', 'msg' => get_string('error_nosequence', 'block_trainingplan')]);
             break;
         }
 

@@ -189,8 +189,9 @@ class send_overdue_digest extends \core\task\scheduled_task {
             $learner = $DB->get_record('user', ['id' => $plan->userid], '*');
             $course  = $DB->get_record('course', ['id' => $plan->blockercourseid], 'id, fullname');
 
-            $name       = $learner ? fullname($learner) : "User {$plan->userid}";
-            $coursename = $course ? format_string($course->fullname) : "Course {$plan->blockercourseid}";
+            $name       = $learner ? fullname($learner) : get_string('unknownuser', 'block_trainingplan', $plan->userid);
+            $coursename = $course ? format_string($course->fullname)
+                : get_string('unknowncourse', 'block_trainingplan', $plan->blockercourseid);
             $due        = userdate($plan->blockerdue, get_string('strftimedatefullshort', 'langconfig'));
 
             $lines[] = sprintf(

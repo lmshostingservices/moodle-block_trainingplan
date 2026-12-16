@@ -1,4 +1,5 @@
-define(['jquery'], function($) {
+define(['jquery', 'core/str'], function($, Str) {
+    const t = (key, a) => Str.get_string(key, 'block_trainingplan', a);
     const admin = {};
     /**
      * Debug logging hook, a no-op in production builds.
@@ -158,11 +159,11 @@ define(['jquery'], function($) {
                 updatePagination(data.page, data.pages, cohortid);
             } else {
                 renderRows([]);
-                stamp('Server returned error status');
+                t('error_server').then(stamp).catch(() => null);
             }
         }).fail((xhr, text, err) => {
             log('fetchRows fail', text, err, xhr.responseText);
-            stamp('AJAX error');
+            t('error_ajax').then(stamp).catch(() => null);
         });
     }
 
@@ -266,7 +267,7 @@ define(['jquery'], function($) {
             const message = $('#tp-reminder-message').val().trim();
             if (!message) {
                 // eslint-disable-next-line no-alert
-                alert('Please enter a message.');
+                t('reminder_empty').then(s => alert(s)).catch(() => null);
                 return;
             }
             const userids = $('#tp-table tbody .tp-select-row:checked').map(function() {
@@ -277,7 +278,8 @@ define(['jquery'], function($) {
  return;
 }
 
-            $('#tp-reminder-send').prop('disabled', true).text('Sending...');
+            $('#tp-reminder-send').prop('disabled', true);
+            t('sending').then(s => $('#tp-reminder-send').text(s)).catch(() => null);
 
             $.ajax({
                 url: ajaxBase,
@@ -293,20 +295,21 @@ define(['jquery'], function($) {
             }).done(data => {
                 $('#tp-reminder-modal').hide();
                 if (data.status === 'ok') {
-                    stamp('Reminders sent to ' + userids.length + ' learner(s).');
+                    t('reminders_sent', userids.length).then(stamp).catch(() => null);
                     // Uncheck all rows
                     $('#tp-table tbody .tp-select-row').prop('checked', false);
                     $('#tp-select-all').prop('checked', false);
                     updateReminderButton();
                 } else {
-                    stamp('Send failed: ' + (data.error || 'unknown error'));
+                    t('send_failed', data.error || '').then(stamp).catch(() => null);
                 }
             }).fail((xhr, text, err) => {
                 $('#tp-reminder-modal').hide();
                 stamp('AJAX error sending reminders');
                 log('send_reminders fail', text, err, xhr.responseText);
             }).always(() => {
-                $('#tp-reminder-send').prop('disabled', false).text('Send');
+                $('#tp-reminder-send').prop('disabled', false);
+                t('send').then(s => $('#tp-reminder-send').text(s)).catch(() => null);
             });
         });
 
@@ -321,7 +324,7 @@ define(['jquery'], function($) {
             log('Save clicked', {userid, cohortid, input, timestamp});
 
             if (!timestamp) {
-                stamp('Invalid date');
+                t('error_invaliddate').then(stamp).catch(() => null);
                 return;
             }
 
@@ -340,13 +343,13 @@ define(['jquery'], function($) {
                 log('edit_startdate response', data);
                 if (data.status === 'ok') {
                     renderRows(data.rows || []);
-                    stamp('Start date updated');
+                    t('startdate_updated').then(stamp).catch(() => null);
                 } else {
-                    stamp('Save failed');
+                    t('save_failed').then(stamp).catch(() => null);
                 }
             }).fail((xhr, text, err) => {
                 log('edit_startdate fail', text, err, xhr.responseText);
-                stamp('AJAX error');
+                t('error_ajax').then(stamp).catch(() => null);
             });
         });
 

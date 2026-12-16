@@ -85,6 +85,11 @@ class helper {
     public static function get_approved_marksheet(int $userid, int $courseid): ?\stdClass {
         global $DB;
 
+        // The marking sheet comes from the optional local_finalmarkingsheet plugin. Without it there is nothing to read.
+        if (\core_component::get_component_directory('local_finalmarkingsheet') === null) {
+            return null;
+        }
+
         $records = $DB->get_records('local_finalmarkingsheet', [
             'userid' => $userid,
             'courseid' => $courseid,
@@ -278,9 +283,12 @@ class helper {
         // UTF-8 BOM so Excel opens the file without garbling special characters.
         fwrite($fh, "\xEF\xBB\xBF");
         fputcsv($fh, [
-            'Student', 'Email', 'Cohort', 'Course',
-            'Start Date', 'End Date',
-            'Progress %', 'Status', 'Overdue', 'Completed', 'Signature',
+            get_string('csv_student', 'block_trainingplan'), get_string('email'),
+            get_string('cohort', 'cohort'), get_string('course'),
+            get_string('csv_startdate', 'block_trainingplan'), get_string('csv_enddate', 'block_trainingplan'),
+            get_string('csv_progress', 'block_trainingplan'), get_string('status'),
+            get_string('csv_overdue', 'block_trainingplan'), get_string('completed', 'completion'),
+            get_string('csv_signature', 'block_trainingplan'),
         ]);
         foreach ($rows as $r) {
             fputcsv($fh, [

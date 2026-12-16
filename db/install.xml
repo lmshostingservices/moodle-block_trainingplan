@@ -124,5 +124,30 @@
       </INDEXES>
     </TABLE>
 
+    <!-- ================================================
+         TABLE: block_trainingplan_withdrawal
+         One row per "Withdraw student" action, so it can be explained and undone.
+         ================================================ -->
+    <TABLE NAME="block_trainingplan_withdrawal" COMMENT="Withdraw student actions (which units were changed to W, why, by whom)">
+      <FIELDS>
+        <FIELD NAME="id"          TYPE="int"  LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="userid"      TYPE="int"  LENGTH="10" NOTNULL="true" />
+        <FIELD NAME="cohortid"    TYPE="int"  LENGTH="10" NOTNULL="true" />
+        <FIELD NAME="reason"      TYPE="text" NOTNULL="true" />
+        <FIELD NAME="units"       TYPE="text" NOTNULL="true" COMMENT="JSON: courseid, old outcome and old manualoverride of each unit changed" />
+        <FIELD NAME="changedby"   TYPE="int"  LENGTH="10" NOTNULL="true" />
+        <FIELD NAME="timecreated" TYPE="int"  LENGTH="10" NOTNULL="true" />
+        <FIELD NAME="undone"      TYPE="int"  LENGTH="1"  NOTNULL="true" DEFAULT="0" />
+        <FIELD NAME="undoneby"    TYPE="int"  LENGTH="10" NOTNULL="false" />
+        <FIELD NAME="timeundone"  TYPE="int"  LENGTH="10" NOTNULL="false" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="user_cohort_idx" FIELDS="userid, cohortid" UNIQUE="false" />
+      </INDEXES>
+    </TABLE>
+
   </TABLES>
 </XMLDB>

@@ -54,7 +54,7 @@ class overdue {
      * or by admin UI, bypassing cron. Without this, those learners would be chased
      * for a course that has already been credited to them.
      */
-    private const DONE_STATUSES = ['completed', 'na', 'CT', 'C', 'RPL'];
+    private const DONE_STATUSES = ['completed', 'na', 'withdrawn', 'CT', 'C', 'RPL'];
 
     /**
      * Get every plan that is behind schedule, one record per learner+cohort.

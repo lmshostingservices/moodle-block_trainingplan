@@ -91,6 +91,29 @@ echo '<thead><tr>
       <button id="tp-save-order" class="btn btn-primary mb-3 d-none">Save Order</button>
 ';
 
+// Withdraw student: one step that sets W on every remaining applicable unit (never C, RPL, CT, NA or W).
+echo '<div class="mb-3">
+        <button type="button" id="tp-withdraw-open" class="btn btn-outline-danger">Withdraw student</button>
+        <button type="button" id="tp-withdraw-undo" class="btn btn-outline-secondary ms-2 d-none"></button>
+      </div>
+      <div id="tp-withdraw-panel" class="card card-body mb-3 d-none">
+        <h5 class="mb-2">Withdraw student from this Training Plan</h5>
+        <p class="mb-2">These units will be set to <strong>W (Withdrawn)</strong>. Units already C, RPL, CT, N/A or W are not changed.</p>
+        <ul id="tp-withdraw-units" class="mb-2"></ul>
+        <label for="tp-withdraw-reason" class="form-label">Reason (required)</label>
+        <textarea id="tp-withdraw-reason" class="form-control mb-2" rows="2"></textarea>
+        <div class="form-check mb-2">
+          <input type="checkbox" class="form-check-input" id="tp-withdraw-confirm">
+          <label class="form-check-label" for="tp-withdraw-confirm">I confirm this student is withdrawing from the units listed.</label>
+        </div>
+        <div>
+          <button type="button" id="tp-withdraw-apply" class="btn btn-danger" disabled>Withdraw student</button>
+          <button type="button" id="tp-withdraw-cancel" class="btn btn-link">Cancel</button>
+        </div>
+        <div id="tp-withdraw-msg" class="mt-2"></div>
+      </div>
+';
+
 echo html_writer::end_div();
 
 echo $OUTPUT->footer();

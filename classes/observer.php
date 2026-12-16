@@ -114,7 +114,7 @@ class observer {
         // Fix: only delete rows whose outcome is NYS (truly not started — no
         // meaningful data to preserve). All other rows are left intact so that
         // a transient cohort-sync remove/re-add cannot wipe a staff decision.
-        $conclusive = ['C', 'CT', 'RPL', 'NA', 'IP'];
+        $conclusive = ['C', 'CT', 'RPL', 'NA', 'IP', 'W'];
 
         $userseqrows = $DB->get_records('block_trainingplan_userseq', [
             'userid'   => $userid,
@@ -613,7 +613,7 @@ class observer {
         // silently erased student history and is the likely cause of "trimmed"
         // students seen in production. Now: only NYS rows are removed; any row
         // carrying meaningful progress is preserved.
-        $conclusive = ['C', 'CT', 'RPL', 'NA', 'IP'];
+        $conclusive = ['C', 'CT', 'RPL', 'NA', 'IP', 'W'];
         $userseqrows = $DB->get_records('block_trainingplan_userseq', [
             'cohortid' => $cohortid,
             'courseid' => $courseid,

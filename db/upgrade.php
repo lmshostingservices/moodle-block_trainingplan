@@ -537,5 +537,26 @@ function xmldb_block_trainingplan_upgrade($oldversion) {
         upgrade_block_savepoint(true, 2026072101, 'trainingplan');
     }
 
+    if ($oldversion < 2026121601) {
+        // W (Withdrawn) outcome and the Withdraw student action: one new table, no change to existing data.
+        $table = new xmldb_table('block_trainingplan_withdrawal');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('cohortid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('reason', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+            $table->add_field('units', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+            $table->add_field('changedby', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('undone', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('undoneby', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $table->add_field('timeundone', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_index('user_cohort_idx', XMLDB_INDEX_NOTUNIQUE, ['userid', 'cohortid']);
+            $dbman->create_table($table);
+        }
+        upgrade_block_savepoint(true, 2026121601, 'trainingplan');
+    }
+
     return true;
 }

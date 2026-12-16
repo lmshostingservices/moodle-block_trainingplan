@@ -132,6 +132,7 @@ define(['jquery', 'core/str', 'jqueryui'], function($, Str) {
                             <option value="C"   ${r.outcome === 'C' ? 'selected' : ''}>C</option>
                             <option value="CT"  ${r.outcome === 'CT' ? 'selected' : ''}>CT</option>
                             <option value="RPL" ${r.outcome === 'RPL' ? 'selected' : ''}>RPL</option>
+                            <option value="W"   ${r.outcome === 'W' ? 'selected' : ''}>W (Withdrawn)</option>
                             <option value="NA"  ${r.outcome === 'NA' ? 'selected' : ''}>N/A</option>
                         </select>
                         <div class="form-check mt-1">
@@ -356,7 +357,7 @@ define(['jquery', 'core/str', 'jqueryui'], function($, Str) {
             // reversion. Auto-tick "Manual" whenever staff pick C, CT, RPL,
             // or NA so the intent is explicit — they can untick it if they
             // want cron-managed transitions instead.
-            const conclusive = ['C', 'CT', 'RPL', 'NA'];
+            const conclusive = ['C', 'CT', 'RPL', 'NA', 'W'];
             if (conclusive.indexOf(outcome) !== -1) {
                 $row.find('.tp-override').prop('checked', true);
             }
@@ -372,6 +373,84 @@ define(['jquery', 'core/str', 'jqueryui'], function($, Str) {
                 $row.next().after($row);
             }
             markOrderChanged();
+        });
+
+        // Withdraw student: preview the units, ask for a reason and a confirmation, then set W on them in one step.
+        const ajaxUrl = `${M.cfg.wwwroot}/blocks/trainingplan/ajax.php`;
+        const escapeHtml = function(t) {
+            return $('<div>').text(t).html();
+        };
+        const loadWithdraw = function() {
+            $.get(ajaxUrl, {action: 'withdraw_preview', sesskey: M.cfg.sesskey, userid: userid, cohortid: $cohort.val()})
+            .done(function(data) {
+                if (typeof data === 'string') {
+                    data = JSON.parse(data);
+                }
+                const $list = $('#tp-withdraw-units').empty();
+                (data.units || []).forEach(function(u) {
+                    $list.append($('<li>').text(`${u.coursename} (now ${u.outcome})`));
+                });
+                $('#tp-withdraw-open').prop('disabled', !(data.units && data.units.length));
+                $('#tp-withdraw-apply').data('count', (data.units || []).length);
+                const $undo = $('#tp-withdraw-undo');
+                if (data.last) {
+                    $undo.removeClass('d-none').data('batch', data.last.id)
+                        .text(`Undo last withdrawal (${data.last.units} units, ${data.last.when})`)
+                        .attr('title', data.last.reason);
+                } else {
+                    $undo.addClass('d-none').removeData('batch');
+                }
+            });
+        };
+        loadWithdraw();
+        $cohort.on('change', function() {
+            $('#tp-withdraw-panel').addClass('d-none');
+            loadWithdraw();
+        });
+        $('#tp-withdraw-open').on('click', function() {
+            $('#tp-withdraw-msg').empty();
+            $('#tp-withdraw-panel').removeClass('d-none');
+        });
+        $('#tp-withdraw-cancel').on('click', function() {
+            $('#tp-withdraw-panel').addClass('d-none');
+        });
+        $('#tp-withdraw-reason, #tp-withdraw-confirm').on('input change', function() {
+            const ok = $('#tp-withdraw-confirm').is(':checked') && $('#tp-withdraw-reason').val().trim().length >= 3;
+            $('#tp-withdraw-apply').prop('disabled', !ok);
+        });
+        $('#tp-withdraw-apply').on('click', function() {
+            const $btn = $(this).prop('disabled', true);
+            $.post(ajaxUrl, {
+                action: 'withdraw_apply', sesskey: M.cfg.sesskey, userid: userid, cohortid: $cohort.val(),
+                reason: $('#tp-withdraw-reason').val().trim(), confirm: 1
+            }).done(function(data) {
+                if (typeof data === 'string') {
+                    data = JSON.parse(data);
+                }
+                if (data.status === 'ok') {
+                    $('#tp-withdraw-panel').addClass('d-none');
+                    $('#tp-withdraw-reason').val('');
+                    $('#tp-withdraw-confirm').prop('checked', false);
+                    fetchCohortCourses(userid, $cohort.val());
+                    loadWithdraw();
+                } else {
+                    $('#tp-withdraw-msg').html(`<span class="text-danger">${escapeHtml(data.message || 'Could not withdraw.')}</span>`);
+                    $btn.prop('disabled', false);
+                }
+            }).fail(function() {
+                $('#tp-withdraw-msg').html('<span class="text-danger">Could not withdraw. Try again.</span>');
+                $btn.prop('disabled', false);
+            });
+        });
+        $('#tp-withdraw-undo').on('click', function() {
+            const batch = $(this).data('batch');
+            if (!batch) {
+                return;
+            }
+            $.post(ajaxUrl, {action: 'withdraw_undo', sesskey: M.cfg.sesskey, batchid: batch}).done(function() {
+                fetchCohortCourses(userid, $cohort.val());
+                loadWithdraw();
+            });
         });
 
         // Save order button

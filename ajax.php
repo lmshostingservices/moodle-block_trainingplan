@@ -53,6 +53,7 @@ function block_trainingplan_progress_from_status($status, $storedprogress = 0): 
         case 'pending':
         case 'expired':
         case 'na':
+        case 'withdrawn':
         default:
             return 0.0;
     }
@@ -336,7 +337,7 @@ switch ($action) {
                 'enddate'   => !empty($r->enddate) ? date('d/m/Y', (int)$r->enddate) : '',
                 'progress'  => block_trainingplan_progress_from_status($r->status, $r->progress),
                 'status'    => $r->status === 'na' ? 'N/A' : $r->status,
-                'overdue'   => !in_array($r->status, ['completed', 'na'], true)
+                'overdue'   => !in_array($r->status, ['completed', 'na', 'withdrawn'], true)
                     && !empty($r->enddate) && (time() > (int)$r->enddate),
                 'completed' => $r->status === 'completed',
                 'signed'    => !empty($r->signdate),
@@ -444,8 +445,16 @@ switch ($action) {
             $startdate = null;
             $enddate = null;
         }
+        // W (Withdrawn) keeps whatever dates the unit already had; staff are not asked to fix dates for it.
+        $iswithdrawn = ($outcome === 'W');
+        if ($iswithdrawn) {
+            $existingw = $DB->get_record('block_trainingplan_userseq', [
+                'userid' => $userid, 'cohortid' => $cohortid, 'courseid' => $courseid]);
+            $startdate = $existingw ? $existingw->startdate : null;
+            $enddate = $existingw ? $existingw->enddate : null;
+        }
 
-        if (!$isna && (!$startdate || !$enddate || $enddate <= $startdate)) {
+        if (!$isna && !$iswithdrawn && (!$startdate || !$enddate || $enddate <= $startdate)) {
             echo json_encode([
                 'status' => 'error',
                 'errorcode' => 'invaliddates',
@@ -459,7 +468,7 @@ switch ($action) {
         // manualoverride=1 regardless of whether the UI checkbox was ticked.
         // IP/NYS are left as the staff selected — the checkbox is still the
         // explicit control for those two transient states.
-        $conclusiveoutcomes = ['C', 'CT', 'RPL', 'NA'];
+        $conclusiveoutcomes = ['C', 'CT', 'RPL', 'NA', 'W'];
         if (in_array($outcome, $conclusiveoutcomes, true)) {
             $manualoverride = 1;
         }
@@ -506,10 +515,12 @@ switch ($action) {
                 $sched->startdate = 0;
                 $sched->enddate = 0;
                 $sched->status = 'na';
+            } else if ($iswithdrawn) {
+                $sched->status = 'withdrawn';
             } else {
                 $sched->startdate = $startdate;
                 $sched->enddate = $enddate;
-                if ($sched->status === 'na') {
+                if ($sched->status === 'na' || $sched->status === 'withdrawn') {
                     $sched->status = 'pending';
                 }
             }
@@ -756,6 +767,38 @@ switch ($action) {
         echo json_encode(['status' => 'ok']);
         break;
 
+
+    case 'withdraw_preview':
+        // Lists the units a Withdraw student action would change, and the last withdrawal that can be undone.
+        require_capability('block/trainingplan:manage', $sysctx);
+        $userid   = required_param('userid', PARAM_INT);
+        $cohortid = required_param('cohortid', PARAM_INT);
+        echo json_encode([
+            'status' => 'ok',
+            'units' => \block_trainingplan\local\withdrawal::preview($userid, $cohortid),
+            'last' => \block_trainingplan\local\withdrawal::last_undoable($userid, $cohortid),
+        ]);
+        break;
+
+    case 'withdraw_apply':
+        require_capability('block/trainingplan:manage', $sysctx);
+        $userid   = required_param('userid', PARAM_INT);
+        $cohortid = required_param('cohortid', PARAM_INT);
+        $reason   = trim(required_param('reason', PARAM_TEXT));
+        if (!optional_param('confirm', 0, PARAM_INT) || \core_text::strlen($reason) < 3) {
+            echo json_encode(['status' => 'error', 'message' => 'Confirm the action and give a reason.']);
+            break;
+        }
+        $changed = \block_trainingplan\local\withdrawal::apply($userid, $cohortid, $reason, (int)$USER->id);
+        echo json_encode(['status' => 'ok', 'changed' => $changed]);
+        break;
+
+    case 'withdraw_undo':
+        require_capability('block/trainingplan:manage', $sysctx);
+        $batchid = required_param('batchid', PARAM_INT);
+        $restored = \block_trainingplan\local\withdrawal::undo($batchid, (int)$USER->id);
+        echo json_encode(['status' => 'ok', 'restored' => $restored]);
+        break;
 
     case 'get_outcome_log':
         // 2.3 ADMIN VISIBILITY (v1.5.5): Paginated outcome-change audit log.

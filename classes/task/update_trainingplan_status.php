@@ -118,10 +118,17 @@ class update_trainingplan_status extends \core\task\scheduled_task {
             // source of outcome=C. Moodle course completion does NOT set C.
             // Guard: never overwrite a staff-set CT/RPL/NA (BLOCKER-4-FIX).
             $approvedmarksheet = $this->get_approved_marksheet($r);
-            if ($approvedmarksheet && !in_array($r->outcome, ['CT', 'RPL', 'NA'], true)) {
+            if ($approvedmarksheet && !in_array($r->outcome, ['CT', 'RPL', 'NA', 'W'], true)) {
                 mtrace('Approved marksheet found -> completing course');
                 $this->sync_enddate_from_marksheet($r, $schedule, $approvedmarksheet, $now);
                 $this->mark_completed($r, $ue, $schedule, $now);
+                continue;
+            }
+
+            if ($r->outcome === 'W') {
+                mtrace('Outcome W (withdrawn) -> suspended');
+                $this->suspend_enrolment($ue, $now);
+                $this->sync_schedule($schedule, 'withdrawn', $now);
                 continue;
             }
 
@@ -273,7 +280,7 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         );
 
         if ($ue) {
-            if (in_array($r->outcome, ['C', 'CT', 'RPL', 'NYS', 'NA'], true)) {
+            if (in_array($r->outcome, ['C', 'CT', 'RPL', 'NYS', 'NA', 'W'], true)) {
                 $this->suspend_enrolment($ue, $now);
                 mtrace("Suspended due to manual outcome {$r->outcome}");
             } else {
@@ -283,7 +290,7 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         } else {
             mtrace("No cohort enrolment row found for manual override " .
                 "(user {$r->userid}, course {$r->courseid}, cohort {$r->cohortid})");
-            if (in_array($r->outcome, ['C', 'CT', 'RPL', 'NYS', 'NA'], true)) {
+            if (in_array($r->outcome, ['C', 'CT', 'RPL', 'NYS', 'NA', 'W'], true)) {
                 $this->suspend_all_course_enrolments($r->userid, $r->courseid, $now);
             }
         }
@@ -305,6 +312,8 @@ class update_trainingplan_status extends \core\task\scheduled_task {
             // 1,014 rows with status='IP' and 182 with status='NYS' in production.
             if ($r->outcome === 'NA') {
                 $schedule->status = 'na';
+            } else if ($r->outcome === 'W') {
+                $schedule->status = 'withdrawn';
             } else if (in_array($r->outcome, ['C', 'CT', 'RPL'], true)) {
                 $schedule->status = 'completed';
             } else if ($r->outcome === 'IP') {

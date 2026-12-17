@@ -128,5 +128,12 @@ behave exactly as before, and no row changes on upgrade.
 
 Initial release.
 
+## 1.6.2 - 2026-12-17
+
+- Restored the bulk updating options that were lost when the plugin was reinstalled from the store release.
+- Bulk Update on the main Training Plan screen: tick students (or choose everyone matching the filter), pick specific units or all units, set a start date, end date and/or outcome (NYS, IP, RPL, CT, N/A), Preview, then Confirm and apply. A Whole plan option shifts a plan to start or finish on a date, keeping each unit's length.
+- Update Selected on a student's Training Plan: tick units, then set dates and/or an outcome in one action.
+- Locked units (Manual Override) and competent units (outcome C or an approved Marking Sheet) are never changed; the preview and result show how many were skipped. RPL, CT and N/A lock the unit by default. Every outcome change is written to the outcome log.
+
 ## 1.6.1
 - Fix: the status task no longer aborts when a Training Plan row points at a deleted course (it crashed on the first one, so every student after it was never processed and outcomes/next-unit release stopped). Orphaned rows are skipped, and any single failing row is logged and skipped.

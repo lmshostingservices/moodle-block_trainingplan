@@ -106,6 +106,12 @@ class admin_view implements renderable, templatable {
             sesskey(),
         ]);
 
+        $PAGE->requires->js_call_amd('block_trainingplan/bulk', 'init', [
+            'admin',
+            (new \moodle_url('/blocks/trainingplan/ajax.php'))->out(false),
+            sesskey(),
+        ]);
+
         return (object)[
             'rows' => $rows,
             'cohorts' => array_map(fn($id, $name)=>['id' => $id, 'name' => $name], array_keys($cohorts), $cohorts),

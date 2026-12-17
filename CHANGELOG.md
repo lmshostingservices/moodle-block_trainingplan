@@ -127,3 +127,6 @@ behave exactly as before, and no row changes on upgrade.
 ## 1.0.0
 
 Initial release.
+
+## 1.6.1
+- Fix: the status task no longer aborts when a Training Plan row points at a deleted course (it crashed on the first one, so every student after it was never processed and outcomes/next-unit release stopped). Orphaned rows are skipped, and any single failing row is logged and skipped.

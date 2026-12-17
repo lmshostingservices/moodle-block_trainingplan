@@ -66,6 +66,7 @@ class update_trainingplan_status extends \core\task\scheduled_task {
         $records = $DB->get_records_sql(
             "SELECT us.*
                FROM {block_trainingplan_userseq} us
+               JOIN {course} c ON c.id = us.courseid
            ORDER BY us.userid, us.cohortid, us.orderindex"
         );
 
@@ -96,91 +97,97 @@ class update_trainingplan_status extends \core\task\scheduled_task {
                 $lastkey = $key;
             }
 
-            mtrace("Course {$r->courseid} | outcome={$r->outcome}");
+            try {
+                mtrace("Course {$r->courseid} | outcome={$r->outcome}");
 
-            // 1) MANUAL OVERRIDE (absolute priority — exempt from latch).
-            if ($r->manualoverride) {
-                $this->process_manual_override($r, $now);
-                continue;
+                // 1) MANUAL OVERRIDE (absolute priority — exempt from latch).
+                if ($r->manualoverride) {
+                    $this->process_manual_override($r, $now);
+                    continue;
+                }
+
+                // Load enrolment + schedule.
+                $context = $this->load_course_context($r);
+                if (!$context) {
+                    continue;
+                }
+
+                [$course, $completion, $ue, $schedule] = $context;
+
+                // DONE" exits — schedule-driven selection continues below..
+
+                // BLOCKER-1-FIX (v1.5.2): Approved marksheet is the ONLY automatic
+                // source of outcome=C. Moodle course completion does NOT set C.
+                // Guard: never overwrite a staff-set CT/RPL/NA (BLOCKER-4-FIX).
+                $approvedmarksheet = $this->get_approved_marksheet($r);
+                if ($approvedmarksheet && !in_array($r->outcome, ['CT', 'RPL', 'NA', 'W'], true)) {
+                    mtrace('Approved marksheet found -> completing course');
+                    $this->sync_enddate_from_marksheet($r, $schedule, $approvedmarksheet, $now);
+                    $this->mark_completed($r, $ue, $schedule, $now);
+                    continue;
+                }
+
+                if ($r->outcome === 'W') {
+                    mtrace('Outcome W (withdrawn) -> suspended');
+                    $this->suspend_enrolment($ue, $now);
+                    $this->sync_schedule($schedule, 'withdrawn', $now);
+                    continue;
+                }
+
+                if ($r->outcome === 'NA') {
+                    mtrace('Outcome N/A -> suspended');
+                    $this->suspend_enrolment($ue, $now);
+                    $this->sync_schedule($schedule, 'na', $now);
+                    continue;
+                }
+
+                // 2) Fixed completed outcomes — sync Moodle completion and suspend.
+                if (in_array($r->outcome, ['C', 'CT', 'RPL'], true)) {
+                    $this->mark_course_completed($r->userid, $r->courseid, $now);
+                    $this->suspend_enrolment($ue, $now);
+                    $this->sync_schedule($schedule, 'completed', $now);
+                    continue;
+                }
+
+                // NOTE: Moodle course completion is intentionally NOT used here as a
+                // source of outcome=C. The only automatic C path is the approved
+                // marksheet above. Moodle completion may be used elsewhere for
+                // progress % (helper::compute_course_progress) — that is fine.
+
+                // 4) AT-RISK WARNING.
+                $this->handle_at_risk($r, $ue, $schedule, $now, $riskwindow, $riskcooldown);
+
+                // 5) NOT STARTED YET.
+                if ($now < $r->startdate) {
+                    mtrace('Start date not reached');
+                    $this->suspend_enrolment($ue, $now);
+                    $this->sync_schedule($schedule, 'pending', $now);
+                    continue;
+                }
+
+                // 6) EXPIRED.
+                if ($now > $r->enddate) {
+                    mtrace('End date passed -> expired');
+                    $this->suspend_enrolment($ue, $now);
+                    $this->sync_schedule($schedule, 'expired', $now);
+                    continue;
+                }
+
+                // 7) ACTIVE WINDOW.
+                mtrace('Course active');
+                $this->activate_enrolment($ue, $now);
+
+                if ($r->outcome === 'NYS') {
+                    mtrace('Outcome set to IP (entered active window)');
+                    \block_trainingplan\local\helper::set_outcome($r, 'IP', 'cron', 0);
+                }
+
+                $this->sync_schedule($schedule, 'active', $now);
+            } catch (\Throwable $e) {
+                // One bad row (for example a course that has since been deleted) must never
+                // stop the whole run: every student after it would silently never be processed.
+                mtrace("[ERROR] Skipped row userid={$r->userid} cohort={$r->cohortid} course={$r->courseid}: " . $e->getMessage());
             }
-
-            // Load enrolment + schedule.
-            $context = $this->load_course_context($r);
-            if (!$context) {
-                continue;
-            }
-
-            [$course, $completion, $ue, $schedule] = $context;
-
-            // DONE" exits — schedule-driven selection continues below..
-
-            // BLOCKER-1-FIX (v1.5.2): Approved marksheet is the ONLY automatic
-            // source of outcome=C. Moodle course completion does NOT set C.
-            // Guard: never overwrite a staff-set CT/RPL/NA (BLOCKER-4-FIX).
-            $approvedmarksheet = $this->get_approved_marksheet($r);
-            if ($approvedmarksheet && !in_array($r->outcome, ['CT', 'RPL', 'NA', 'W'], true)) {
-                mtrace('Approved marksheet found -> completing course');
-                $this->sync_enddate_from_marksheet($r, $schedule, $approvedmarksheet, $now);
-                $this->mark_completed($r, $ue, $schedule, $now);
-                continue;
-            }
-
-            if ($r->outcome === 'W') {
-                mtrace('Outcome W (withdrawn) -> suspended');
-                $this->suspend_enrolment($ue, $now);
-                $this->sync_schedule($schedule, 'withdrawn', $now);
-                continue;
-            }
-
-            if ($r->outcome === 'NA') {
-                mtrace('Outcome N/A -> suspended');
-                $this->suspend_enrolment($ue, $now);
-                $this->sync_schedule($schedule, 'na', $now);
-                continue;
-            }
-
-            // 2) Fixed completed outcomes — sync Moodle completion and suspend.
-            if (in_array($r->outcome, ['C', 'CT', 'RPL'], true)) {
-                $this->mark_course_completed($r->userid, $r->courseid, $now);
-                $this->suspend_enrolment($ue, $now);
-                $this->sync_schedule($schedule, 'completed', $now);
-                continue;
-            }
-
-            // NOTE: Moodle course completion is intentionally NOT used here as a
-            // source of outcome=C. The only automatic C path is the approved
-            // marksheet above. Moodle completion may be used elsewhere for
-            // progress % (helper::compute_course_progress) — that is fine.
-
-            // 4) AT-RISK WARNING.
-            $this->handle_at_risk($r, $ue, $schedule, $now, $riskwindow, $riskcooldown);
-
-            // 5) NOT STARTED YET.
-            if ($now < $r->startdate) {
-                mtrace('Start date not reached');
-                $this->suspend_enrolment($ue, $now);
-                $this->sync_schedule($schedule, 'pending', $now);
-                continue;
-            }
-
-            // 6) EXPIRED.
-            if ($now > $r->enddate) {
-                mtrace('End date passed -> expired');
-                $this->suspend_enrolment($ue, $now);
-                $this->sync_schedule($schedule, 'expired', $now);
-                continue;
-            }
-
-            // 7) ACTIVE WINDOW.
-            mtrace('Course active');
-            $this->activate_enrolment($ue, $now);
-
-            if ($r->outcome === 'NYS') {
-                mtrace('Outcome set to IP (entered active window)');
-                \block_trainingplan\local\helper::set_outcome($r, 'IP', 'cron', 0);
-            }
-
-            $this->sync_schedule($schedule, 'active', $now);
         }
 
         mtrace(str_repeat('-', 50));

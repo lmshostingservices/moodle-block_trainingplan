@@ -295,6 +295,78 @@ switch ($action) {
         echo json_encode(['status' => 'ok']);
         break;
 
+    case 'bulk_units':
+    case 'bulk_preview':
+    case 'bulk_apply':
+    case 'update_selected':
+        require_capability('block/trainingplan:manage', $sysctx);
+        // Who: ticked students ("userid:cohortid" pairs), everyone matching the filter, or one student (update_selected).
+        $pairs = [];
+        if ($action === 'update_selected') {
+            $pairs[] = [required_param('userid', PARAM_INT), required_param('cohortid', PARAM_INT)];
+        } else if (optional_param('mode', 'selected', PARAM_ALPHA) === 'filter') {
+            $pairs = \block_trainingplan\local\bulk::pairs_from_filter(
+                optional_param('cohortid', 0, PARAM_INT), trim(optional_param('search', '', PARAM_TEXT)));
+        } else {
+            foreach (optional_param_array('pairs', [], PARAM_RAW) as $p) {
+                $bits = explode(':', (string)$p);
+                if (count($bits) === 2 && ctype_digit($bits[0]) && ctype_digit($bits[1])) {
+                    $pairs[] = [(int)$bits[0], (int)$bits[1]];
+                }
+            }
+        }
+        if ($action === 'bulk_units') {
+            $units = [];
+            foreach (\block_trainingplan\local\bulk::units_for_pairs($pairs) as $cid => $name) {
+                $units[] = ['courseid' => $cid, 'name' => $name];
+            }
+            echo json_encode(['status' => 'ok', 'students' => count($pairs), 'units' => $units]);
+            break;
+        }
+        $parsedate = function (string $name): ?int {
+            $v = trim(optional_param($name, '', PARAM_TEXT));
+            $t = $v !== '' ? strtotime($v) : false;
+            return $t ? (int)$t : null;
+        };
+        $changes = [
+            'start' => $parsedate('startdate'),
+            'end' => $parsedate('enddate'),
+            'outcome' => optional_param('outcome', '', PARAM_ALPHA),
+            'lock' => (bool)optional_param('lock', 0, PARAM_INT),
+            'wholeplan' => optional_param('wholeplan', '', PARAM_ALPHA),
+            'wholedate' => $parsedate('wholedate'),
+        ];
+        $courseids = array_map('intval', optional_param_array('courseids', [], PARAM_INT));
+        if (!$pairs) {
+            echo json_encode(['status' => 'error', 'message' => get_string('bulk_nostudents', 'block_trainingplan')]);
+            break;
+        }
+        if ($changes['wholeplan'] === '' && $changes['outcome'] === '' && !$changes['start'] && !$changes['end']) {
+            echo json_encode(['status' => 'error', 'message' => get_string('bulk_nochange', 'block_trainingplan')]);
+            break;
+        }
+        if ($changes['wholeplan'] !== '' && !$changes['wholedate']) {
+            echo json_encode(['status' => 'error', 'message' => get_string('bulk_nochange', 'block_trainingplan')]);
+            break;
+        }
+        if ($changes['wholeplan'] === '' && !$courseids && $action !== 'update_selected'
+                && !optional_param('allunits', 0, PARAM_INT)) {
+            echo json_encode(['status' => 'error', 'message' => get_string('bulk_nounits', 'block_trainingplan')]);
+            break;
+        }
+        if ($action === 'update_selected' && !$courseids) {
+            echo json_encode(['status' => 'error', 'message' => get_string('bulk_nounits', 'block_trainingplan')]);
+            break;
+        }
+        try {
+            $res = \block_trainingplan\local\bulk::run($pairs, $courseids, $changes, $action !== 'bulk_preview', (int)$USER->id);
+        } catch (\moodle_exception $e) {
+            echo json_encode(['status' => 'error', 'message' => get_string('bulk_nochange', 'block_trainingplan')]);
+            break;
+        }
+        echo json_encode(['status' => 'ok'] + $res);
+        break;
+
     case 'export_csv':
         require_capability('block/trainingplan:manage', $sysctx);
 

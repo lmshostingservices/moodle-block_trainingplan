@@ -237,7 +237,7 @@ class helper {
         // DEFENSIVE GUARD (v1.5.5): Automatic IP→NYS transitions do not exist in
         // any legitimate code path. If one is attempted here with a non-manual
         // source, it is a regression and must be blocked loudly, not applied silently.
-        if ($oldoutcome === 'IP' && $newoutcome === 'NYS' && $source !== 'manual_ui') {
+        if ($oldoutcome === 'IP' && $newoutcome === 'NYS' && !in_array($source, ['manual_ui', 'bulk_update'], true)) {
             $msg = sprintf(
                 'block_trainingplan: BLOCKED automatic IP→NYS attempt. ' .
                 'source=%s changedby=%d userid=%d cohortid=%d courseid=%d',

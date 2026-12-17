@@ -35,6 +35,9 @@ $PAGE->set_context($sysctx);
 $PAGE->set_url(new moodle_url('/blocks/trainingplan/edit.php', ['userid' => $userid]));
 $PAGE->set_title(get_string('edittitle', 'block_trainingplan', fullname($user)));
 $PAGE->requires->js_call_amd('block_trainingplan/edit', 'init', [sesskey(), $userid]);
+$PAGE->requires->js_call_amd('block_trainingplan/bulk', 'init', [
+    'student', (new moodle_url('/blocks/trainingplan/ajax.php'))->out(false), sesskey(), $userid,
+]);
 
 echo $OUTPUT->header();
 

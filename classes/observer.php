@@ -212,11 +212,24 @@ class observer {
             return;
         }
 
+        // RECON-FIX (v1.6.3): Capture the course shortname at mapping time. A
+        // course's id is not stable across a delete+recreate (e.g. a unit's
+        // Moodle course is deleted and re-imported under a new id), but its
+        // shortname usually is. Storing it here lets a later recreation be
+        // recognised and reconciled instead of silently orphaning the old
+        // outcome data (see reconcile_recreated_unit() and
+        // enrol_instance_deleted()). This is the fix for the BSBMED401 /
+        // HLT47321 incident (Dec 2026): 181 students' RPL/CT outcomes went
+        // invisible and a blank duplicate "new unit" appeared in their place.
+        $shortname = $DB->get_field('course', 'shortname', ['id' => $courseid]);
+        $shortname = $shortname !== false ? $shortname : null;
+
         // Defaults (from settings if available).
         $fee      = (float)get_config('block_trainingplan', 'defaultfee') ?: 0.00;
         $duration = (int)get_config('block_trainingplan', 'defaultduration') ?: 30;
 
-        // Determine order index (append to end).
+        // Determine order index (append to end). May be corrected below if
+        // this turns out to be a reconciled recreation of a prior unit.
         $maxorder = $DB->get_field_sql(
             'SELECT MAX(orderindex) FROM {block_trainingplan_units} WHERE cohortid = ?',
             [$cohortid]
@@ -225,6 +238,7 @@ class observer {
         $record = (object)[
             'cohortid'     => $cohortid,
             'courseid'     => $courseid,
+            'shortname'    => $shortname,
             'type'         => 'core',
             'fee'          => $fee,
             'duration'     => $duration,
@@ -235,6 +249,124 @@ class observer {
 
         $DB->insert_record('block_trainingplan_units', $record);
         debugging("TrainingPlan: Auto-added mapping cohort {$cohortid} → course {$courseid}", DEBUG_DEVELOPER);
+
+        // RECON-FIX (v1.6.3): If this cohort has preserved outcome data from a
+        // unit with the same shortname whose old mapping was deleted (course
+        // deleted/recreated under a new id), re-point it onto this new course
+        // instead of leaving it orphaned and seeding blank NYS rows for it.
+        if ($shortname !== null && $shortname !== '') {
+            self::reconcile_recreated_unit($cohortid, $courseid, $shortname);
+        }
+    }
+
+    /**
+     * RECON-FIX (v1.6.3): Re-point preserved userseq/schedule rows from a
+     * deleted unit mapping onto a newly (re)created course with the same
+     * shortname in the same cohort, instead of leaving them permanently
+     * orphaned.
+     *
+     * Background: enrol_instance_deleted() below deliberately PRESERVES any
+     * userseq/schedule row carrying a meaningful outcome (C/CT/RPL/IP/NA/W)
+     * when a cohort-sync enrolment is removed — e.g. because its course was
+     * deleted — rather than wiping staff-entered data (H1-FIX v1.5.1). That
+     * is correct and must not change. But previously nothing ever reconnected
+     * those preserved rows if the course was later recreated under a new id:
+     * insert_unit_record() just created a fresh blank-NYS mapping, and the old
+     * preserved rows sat invisible forever, pointing at a courseid that no
+     * longer resolved. That is the exact mechanism behind the BSBMED401 /
+     * HLT47321 incident (Dec 2026).
+     *
+     * @param int $cohortid
+     * @param int $newcourseid
+     * @param string $shortname
+     */
+    private static function reconcile_recreated_unit(int $cohortid, int $newcourseid, string $shortname): void {
+        global $DB;
+
+        // Most recent not-yet-reconciled deletion of a unit with this
+        // shortname in this cohort.
+        $history = $DB->get_records_select(
+            'block_trainingplan_unit_history',
+            'cohortid = ? AND shortname = ? AND reconciledtime IS NULL',
+            [$cohortid, $shortname],
+            'deletedtime DESC',
+            '*',
+            0,
+            1
+        );
+        $history = $history ? reset($history) : null;
+
+        if (!$history || (int)$history->courseid === $newcourseid) {
+            return; // Nothing to reconcile, or a same-id no-op (shouldn't occur).
+        }
+
+        $oldcourseid = (int)$history->courseid;
+        $now = time();
+        $movedseq = 0;
+        $movedsched = 0;
+        $skipped = 0;
+
+        // Re-point userseq rows one at a time, skipping any user who already
+        // has a row at the new courseid (would violate the userid/cohortid/
+        // courseid unique key — e.g. they were already re-enrolled directly
+        // before this reconciliation ran).
+        $oldseqrows = $DB->get_records('block_trainingplan_userseq', [
+            'cohortid' => $cohortid,
+            'courseid' => $oldcourseid,
+        ]);
+        foreach ($oldseqrows as $row) {
+            $conflict = $DB->record_exists('block_trainingplan_userseq', [
+                'userid' => $row->userid, 'cohortid' => $cohortid, 'courseid' => $newcourseid,
+            ]);
+            if ($conflict) {
+                $skipped++;
+                continue;
+            }
+            $row->courseid     = $newcourseid;
+            $row->orderindex   = (int)$history->orderindex;
+            $row->timemodified = $now;
+            $DB->update_record('block_trainingplan_userseq', $row);
+            $movedseq++;
+        }
+
+        // Same for schedule rows.
+        $oldschedrows = $DB->get_records('block_trainingplan_schedule', [
+            'cohortid' => $cohortid,
+            'courseid' => $oldcourseid,
+        ]);
+        foreach ($oldschedrows as $row) {
+            $conflict = $DB->record_exists('block_trainingplan_schedule', [
+                'userid' => $row->userid, 'cohortid' => $cohortid, 'courseid' => $newcourseid,
+            ]);
+            if ($conflict) {
+                continue;
+            }
+            $row->courseid     = $newcourseid;
+            $row->timemodified = $now;
+            $DB->update_record('block_trainingplan_schedule', $row);
+            $movedsched++;
+        }
+
+        // Keep the new unit's position consistent with where the old one was,
+        // rather than leaving it appended at the end of the list.
+        $DB->set_field(
+            'block_trainingplan_units',
+            'orderindex',
+            (int)$history->orderindex,
+            ['cohortid' => $cohortid, 'courseid' => $newcourseid]
+        );
+
+        $history->reconciledtime = $now;
+        $DB->update_record('block_trainingplan_unit_history', $history);
+
+        $msg = "TrainingPlan RECONCILE: cohort {$cohortid}, unit '{$shortname}' recreated " .
+            "(old course {$oldcourseid} -> new course {$newcourseid}). " .
+            "Re-pointed {$movedseq} userseq row(s), {$movedsched} schedule row(s)" .
+            ($skipped ? ", skipped {$skipped} userseq row(s) with an existing conflicting row " .
+                "(left untouched for manual review)" : '') .
+            '.';
+        mtrace($msg);
+        debugging($msg, DEBUG_NORMAL);
     }
 
     /**
@@ -599,6 +731,36 @@ class observer {
 
         $cohortid = (int)$instance->customint1;
         $courseid = (int)$instance->courseid;
+
+        // RECON-FIX (v1.6.3): Snapshot the unit mapping into history BEFORE
+        // deleting it, so that if this course is later recreated under a new
+        // id with the same shortname, insert_unit_record() can recognise and
+        // reconcile it instead of leaving students' preserved outcomes (below)
+        // permanently orphaned. Read the shortname from the mapping row
+        // itself (populated by insert_unit_record() since v1.6.3), not from
+        // mdl_course — the course row may already be gone or mid-deletion by
+        // the time this event fires, and the stored value is reliable either
+        // way. A unit mapping created before this fix has no stored
+        // shortname; such a row can't be matched later, so the snapshot is
+        // simply skipped for it — the preserve-not-delete behaviour below is
+        // unaffected either way.
+        $unit = $DB->get_record('block_trainingplan_units', [
+            'cohortid' => $cohortid,
+            'courseid' => $courseid,
+        ]);
+        if ($unit && !empty($unit->shortname)) {
+            $DB->insert_record('block_trainingplan_unit_history', (object)[
+                'cohortid'       => $cohortid,
+                'courseid'       => $courseid,
+                'shortname'      => $unit->shortname,
+                'type'           => $unit->type,
+                'fee'            => $unit->fee,
+                'duration'       => $unit->duration,
+                'orderindex'     => $unit->orderindex,
+                'deletedtime'    => time(),
+                'reconciledtime' => null,
+            ]);
+        }
 
         // 1. Remove unit mapping
         $DB->delete_records('block_trainingplan_units', [

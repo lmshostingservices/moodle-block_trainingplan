@@ -137,3 +137,10 @@ Initial release.
 
 ## 1.6.1
 - Fix: the status task no longer aborts when a Training Plan row points at a deleted course (it crashed on the first one, so every student after it was never processed and outcomes/next-unit release stopped). Orphaned rows are skipped, and any single failing row is logged and skipped.
+
+## 1.7 - 2026-12-23
+
+- Fixed (important): when a unit's Moodle course was deleted and recreated under a new course id (e.g. re-imported), students' recorded outcomes (RPL, CT, etc) went invisible and a blank duplicate "new unit" appeared in their place. The plugin now remembers the course's shortname for each unit mapping, and automatically reconnects a student's preserved outcomes to the recreated course instead of leaving them orphaned. Affected 181 students across 3 cohorts on one site before being caught and hand-corrected; this prevents it recurring, for any unit, on any cohort.
+- Fixed: the student-facing Training Plan block could crash entirely if a unit's course no longer existed (the same underlying issue as the above, from a different angle). It now skips just that one unit and logs a warning, matching the fix already applied to the status task in 1.6.1.
+- Upgrading backfills the new course-shortname record onto every existing unit mapping, so every unit on the site is protected going forward, not only new ones.
+- Nothing to do after upgrading.

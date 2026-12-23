@@ -558,5 +558,97 @@ function xmldb_block_trainingplan_upgrade($oldversion) {
         upgrade_block_savepoint(true, 2026121601, 'trainingplan');
     }
 
+    if ($oldversion < 2026122302) {
+        // RECON-FIX: reconcile a unit whose course is deleted and recreated
+        // under a new id, instead of silently orphaning student outcomes.
+        //
+        // Incident (Dec 2026, BSBMED401 / HLT47321): the Moodle course behind
+        // a unit was deleted and reimported under a new course id.
+        // observer.php's enrol_instance_deleted() correctly PRESERVED every
+        // student's RPL/CT/etc outcome (by design, to protect staff-entered
+        // data from a transient cohort-sync remove/re-add), but nothing then
+        // reconnected those preserved rows when the course was recreated -
+        // they sat invisible, pointing at a courseid that no longer existed,
+        // while a blank duplicate "new unit" was auto-created in their place.
+        // 181 students across 3 cohorts were affected before this was caught
+        // and hand-fixed on the data directly.
+        //
+        // Fix: block_trainingplan_units now records the course's shortname at
+        // mapping time. When a unit mapping is deleted, a snapshot is kept in
+        // the new block_trainingplan_unit_history table. When a new unit
+        // mapping is created for a cohort, it checks this history for a
+        // same-shortname unit in the same cohort and, if found, re-points the
+        // old preserved rows onto the new course instead of leaving them
+        // orphaned. See classes/observer.php (reconcile_recreated_unit()).
+        //
+        // Also hardens student_view.php: get_course() throws when a courseid
+        // no longer resolves, and that call was not guarded there - a
+        // dangling mapping to a deleted course could crash a student's entire
+        // Training Plan block. (update_trainingplan_status.php already
+        // handles this, since 1.6.1.)
+
+        // New field: block_trainingplan_units.shortname.
+        $table = new xmldb_table('block_trainingplan_units');
+        $field = new xmldb_field('shortname', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'courseid');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // New table: block_trainingplan_unit_history.
+        $table = new xmldb_table('block_trainingplan_unit_history');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('cohortid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('shortname', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('type', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'core');
+            $table->add_field('fee', XMLDB_TYPE_NUMBER, '10, 2', null, null, null, null);
+            $table->add_field('duration', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '30');
+            $table->add_field('orderindex', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('deletedtime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('reconciledtime', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_index('cohort_shortname_idx', XMLDB_INDEX_NOTUNIQUE, ['cohortid', 'shortname']);
+            $table->add_index('reconciled_idx', XMLDB_INDEX_NOTUNIQUE, ['reconciledtime']);
+            $dbman->create_table($table);
+        }
+
+        // Backfill shortname onto every EXISTING unit mapping, so units
+        // created before this upgrade are also protected going forward.
+        $units = $DB->get_records_sql(
+            "SELECT u.id, u.courseid, c.shortname
+               FROM {block_trainingplan_units} u
+               JOIN {course} c ON c.id = u.courseid
+              WHERE u.shortname IS NULL"
+        );
+        foreach ($units as $u) {
+            $DB->set_field('block_trainingplan_units', 'shortname', $u->shortname, ['id' => $u->id]);
+        }
+
+        // Opcache flush so PHP-FPM workers reload the updated observer +
+        // student_view immediately.
+        if (function_exists('opcache_invalidate')) {
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (
+                [
+                'classes/observer.php',
+                'classes/output/student_view.php',
+                'version.php',
+                'db/upgrade.php',
+                'db/install.xml',
+                ] as $f
+            ) {
+                $full = $plugindir . '/' . $f;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
+                }
+            }
+        } else if (function_exists('opcache_reset')) {
+            opcache_reset();
+        }
+
+        upgrade_block_savepoint(true, 2026122302, 'trainingplan');
+    }
+
     return true;
 }

@@ -100,7 +100,24 @@ class student_view implements renderable, templatable {
                     continue;
                 }
 
-                $course = get_course($seq->courseid);
+                // CRON-FIX (v1.6.3) / display hardening: get_course() throws
+                // (dml_missing_record_exception) if the course no longer
+                // exists. A dangling block_trainingplan_units mapping to a
+                // deleted course (e.g. a course removed without its
+                // cohort-sync enrolment being deleted first, so
+                // observer::enrol_instance_deleted() never ran) would
+                // otherwise crash this student's ENTIRE Training Plan block.
+                // Skip just this one unit rather than the whole plan.
+                try {
+                    $course = get_course($seq->courseid);
+                } catch (\dml_missing_record_exception $e) {
+                    debugging(
+                        "TrainingPlan: unit course {$seq->courseid} (cohort {$cohort->id}) " .
+                        "no longer exists - skipping this row for user {$this->userid}.",
+                        DEBUG_NORMAL
+                    );
+                    continue;
+                }
 
                 // Schedule record (progress, status, signature only).
                 $schedule = $DB->get_record('block_trainingplan_schedule', [

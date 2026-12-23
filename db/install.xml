@@ -13,6 +13,7 @@
         <FIELD NAME="id"             TYPE="int"     LENGTH="10" NOTNULL="true" SEQUENCE="true" />
         <FIELD NAME="cohortid"       TYPE="int"     LENGTH="10" NOTNULL="true" />
         <FIELD NAME="courseid"       TYPE="int"     LENGTH="10" NOTNULL="true" />
+        <FIELD NAME="shortname"      TYPE="char"    LENGTH="100" NOTNULL="false" COMMENT="Course shortname at mapping time; used to reconcile a course deleted and recreated under a new id" />
         <FIELD NAME="type"           TYPE="char"    LENGTH="20" NOTNULL="true" DEFAULT="core" />
         <FIELD NAME="fee"            TYPE="number"  LENGTH="10" DECIMALS="2" NOTNULL="false" />
         <FIELD NAME="duration"       TYPE="int"     LENGTH="10" NOTNULL="true" DEFAULT="30" COMMENT="Duration in days" />
@@ -146,6 +147,35 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="user_cohort_idx" FIELDS="userid, cohortid" UNIQUE="false" />
+      </INDEXES>
+    </TABLE>
+
+    <!-- ================================================
+         TABLE: block_trainingplan_unit_history
+         Snapshot of a unit mapping preserved when its enrolment/mapping is
+         deleted, so a later course recreation (same cohort, same course
+         shortname) can be reconciled instead of silently orphaning student
+         outcomes. See observer.php reconcile_recreated_unit().
+         ================================================ -->
+    <TABLE NAME="block_trainingplan_unit_history" COMMENT="Snapshot of a deleted unit mapping, kept to reconcile a later course recreation">
+      <FIELDS>
+        <FIELD NAME="id"             TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="cohortid"       TYPE="int"  LENGTH="10"  NOTNULL="true" />
+        <FIELD NAME="courseid"       TYPE="int"  LENGTH="10"  NOTNULL="true" COMMENT="The old courseid this mapping used to point at (course may since be deleted)" />
+        <FIELD NAME="shortname"      TYPE="char" LENGTH="100" NOTNULL="true" />
+        <FIELD NAME="type"           TYPE="char" LENGTH="20"  NOTNULL="true" DEFAULT="core" />
+        <FIELD NAME="fee"            TYPE="number" LENGTH="10" DECIMALS="2" NOTNULL="false" />
+        <FIELD NAME="duration"       TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="30" />
+        <FIELD NAME="orderindex"     TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0" />
+        <FIELD NAME="deletedtime"    TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0" />
+        <FIELD NAME="reconciledtime" TYPE="int"  LENGTH="10"  NOTNULL="false" COMMENT="Set once matched to a recreated course and the old data re-pointed; null means still pending" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="cohort_shortname_idx" FIELDS="cohortid, shortname" UNIQUE="false" />
+        <INDEX NAME="reconciled_idx"       FIELDS="reconciledtime"      UNIQUE="false" />
       </INDEXES>
     </TABLE>
 

@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_trainingplan';
-$plugin->version   = 2026121703;
-$plugin->release   = '1.6.2';
+$plugin->version   = 2026122302;
+$plugin->release   = '1.7';
 $plugin->requires  = 2024100700; // Moodle 4.5.
 $plugin->maturity  = MATURITY_STABLE;
 $plugin->supported = [405, 503];
